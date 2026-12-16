@@ -138,9 +138,11 @@ final class SetupState: ObservableObject {
 
 struct SettingsView: View {
     @ObservedObject var setup: SetupState
+    @ObservedObject var updater: Updater
 
     var body: some View {
         Form {
+            if updater.available != nil { Section("Update") { UpdateSection(updater: updater) } }
             Section("Claude Code") { claudeSection }
             Section("Modell") { ModelPicker() }
             Section("Tastenkürzel") { shortcutSection }
@@ -157,14 +159,14 @@ struct SettingsView: View {
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
                 Button("Status aktualisieren") { Task { await setup.refresh() } }
             }
+            if updater.available == nil { Section("Update") { UpdateSection(updater: updater) } }
             Section("Inkognito") {
                 Note("Verlauf und Bilder liegen nur im Arbeitsspeicher. ⌘N oder Beenden verwirft alles. Claude Code läuft ohne Werkzeuge, Sitzungsspeicherung, Hooks, Plugins, MCP-Server und CLAUDE.md.")
             }
         }
         .formStyle(.grouped)
         .tint(.primary)
-        .frame(width: 460)
-        .frame(minHeight: 520)
+        .frame(minWidth: 420, maxWidth: .infinity, minHeight: 320, maxHeight: .infinity)
         .task { await setup.refresh() }
     }
 
@@ -222,7 +224,8 @@ struct SettingsView: View {
             Note("Im Terminal installieren, dann hier anmelden:")
             CopyableCommand(command: "curl -fsSL https://claude.ai/install.sh | bash")
             HStack {
-                Link("Anleitung öffnen", destination: URL(string: "https://code.claude.com/docs/en/setup")!)
+                Button("Anleitung öffnen") { NSWorkspace.shared.open(URL(string: "https://code.claude.com/docs/en/setup")!) }
+                    .buttonStyle(.borderless).foregroundStyle(.secondary)
                 Spacer()
                 Button("Erneut prüfen") { Task { await setup.refresh() } }
             }
@@ -265,6 +268,48 @@ struct PermissionRow: View {
                 Button("Öffnen") { NSWorkspace.shared.open(URL(string: settingsURL)!) }
             }
         }
+    }
+}
+
+/// Version, Update-Suche und Installation.
+struct UpdateSection: View {
+    @ObservedObject var updater: Updater
+    @State private var auto = Updater.autoCheck
+
+    var body: some View {
+        LabeledContent("Version") { Text(updater.currentVersion).foregroundStyle(.secondary) }
+        switch updater.state {
+        case .available(let r):
+            LabeledContent("Neu: \(r.version)") {
+                HStack {
+                    Button("Was ist neu?") { NSWorkspace.shared.open(r.pageURL) }
+                        .buttonStyle(.borderless).foregroundStyle(.secondary)
+                    Button("Jetzt aktualisieren") { Task { await updater.install() } }
+                }
+            }
+            Note("BlindChat lädt das Update von GitHub, prüft Signatur und Version, ersetzt sich und startet neu. Der aktuelle Chat geht dabei verloren. Die Bildschirmaufnahme musst du danach eventuell neu erlauben.")
+        case .downloading:
+            HStack { ProgressView().controlSize(.small); Text("Lade Update …").foregroundStyle(.secondary) }
+        case .installing:
+            HStack { ProgressView().controlSize(.small); Text("Installiere und starte neu …").foregroundStyle(.secondary) }
+        case .checking:
+            HStack { ProgressView().controlSize(.small); Text("Suche nach Updates …").foregroundStyle(.secondary) }
+        case .upToDate:
+            LabeledContent("Status") {
+                HStack { Text("aktuell").foregroundStyle(.secondary); Button("Erneut suchen") { Task { await updater.check() } } }
+            }
+        case .failed(let msg):
+            Label(msg, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.secondary)
+            Button("Erneut suchen") { Task { await updater.check() } }
+        case .idle:
+            Button("Nach Updates suchen") { Task { await updater.check() } }
+        }
+        Toggle("Automatisch suchen", isOn: $auto)
+            .onChange(of: auto) { _, on in
+                Updater.autoCheck = on
+                on ? updater.startAutomaticChecks() : updater.stopAutomaticChecks()
+            }
+        Note("Fragt beim Start und einmal täglich api.github.com nach dem neuesten Release. Dabei wird nichts aus dem Chat übertragen.")
     }
 }
 

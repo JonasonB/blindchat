@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotKeys = HotKeyManager()
     private let regionSelector = RegionSelector()
     private let clipboard = ClipboardWatcher()
+    private let updater = Updater()
     private var busyObserver: AnyCancellable?
     private var resetObserver: AnyCancellable?
     /// Antwort kam, während der Chat zu war: Haken im Symbol, bis der Chat geöffnet wird.
@@ -52,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         setup.onShortcutChange = { [weak self] s in self?.registerHotKey(s) }
         registerHotKey(setup.shortcut)
+        updater.startAutomaticChecks()
         NotificationCenter.default.addObserver(forName: .shortcutRecordingChanged, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -136,6 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupPanel() {
         let view = ChatView(model: model,
+                            updater: updater,
                             shortcutHint: setup.shortcut.display,
                             onCaptureFull: { [weak self] in self?.captureFullScreen() },
                             onCaptureRegion: { [weak self] in self?.captureRegion() },
@@ -319,13 +322,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func showSettings() {
         if settingsWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
-                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            // Höhe an den Bildschirm anpassen; der Inhalt scrollt, das Fenster ist größenveränderlich.
+            let visible = (NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+            let height = min(760, visible.height - 80)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: height),
+                             styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "BlindChat"
             w.isReleasedWhenClosed = false
-            let host = NSHostingController(rootView: SettingsView(setup: setup))
-            host.sizingOptions = [.preferredContentSize]
+            let host = NSHostingController(rootView: SettingsView(setup: setup, updater: updater))
+            host.sizingOptions = []
             w.contentViewController = host
+            w.setContentSize(NSSize(width: 480, height: height))
+            w.contentMinSize = NSSize(width: 420, height: 320)
             w.center()
             settingsWindow = w
         }
@@ -355,6 +363,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "new": model.reset(); return "ok"
             case "full": captureFullScreen(); return "ok"
             case "settings": showSettings(); return "ok"
+            case "settings-frame": return "\(settingsWindow?.frame ?? .zero) content=\(settingsWindow?.contentLayoutRect ?? .zero) visible=\(NSScreen.main?.visibleFrame ?? .zero)"
+            case "update-check": Task { await self.updater.check() }; return "ok"
+            case "update-state": return "\(updater.state) current=\(updater.currentVersion)"
+            case "update-install": Task { await self.updater.install() }; return "ok"
             case "key":
                 // Simuliert einen Tastendruck im Chatfenster (z. B. "53" für Esc, "cmd 45" für ⌘N).
                 let p = arg.split(separator: " ")

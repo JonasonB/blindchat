@@ -49,6 +49,17 @@ Alternativ entfernst du die Download-Markierung im Terminal:
 xattr -dr com.apple.quarantine /Applications/BlindChat.app
 ```
 
+### Updates
+
+BlindChat sucht beim Start und einmal täglich auf GitHub nach einer neueren Version. Gibt es eine, zeigt das Zahnrad im Chat einen grauen Punkt, und in den Einstellungen steht oben **Update** mit *Jetzt aktualisieren*.
+
+- BlindChat lädt `BlindChat.zip` aus dem neuesten Release und vergleicht die SHA-256-Prüfsumme mit der von GitHub.
+- Danach prüft die App Signatur, Bundle-ID und Version, ersetzt sich selbst und startet neu. Der laufende Chat geht dabei verloren.
+- Dabei fragt die App nur `api.github.com` an und lädt von `github.com`. Aus dem Chat wird nichts übertragen. Die Verbindung ist flüchtig, ohne Cache auf der Festplatte.
+- Ausschalten kannst du die Suche in *Einstellungen → Update → Automatisch suchen*.
+- Weil die Download-Version ad hoc signiert ist, fragt macOS nach einem Update eventuell erneut nach der Bildschirmaufnahme.
+- Liegt die App an einem Ort ohne Schreibrecht, lade das Update von Hand.
+
 ### Selbst bauen
 
 Dafür brauchst du Xcode bzw. die Command Line Tools (Swift 5.10+). Die Live Activity wird nur mit einem macOS-27-SDK gebaut.
@@ -191,6 +202,7 @@ Sources/BlindChat/
   ClaudeSession.swift    Claude-Code-Prozess, stream-json ein/aus
   ClaudeCLI.swift        claude finden, Anmeldestatus, saubere Umgebung
   ChatView.swift         SwiftUI-Oberfläche
+  Updater.swift          Update-Suche und Selbst-Update über GitHub-Releases
   LiveActivity.swift     Live Activity in der Menüleiste (nur Status)
   MarkdownView.swift     Markdown-Darstellung
   ChatPanel.swift        schwebendes Fenster, Esc und ⌘-Kürzel

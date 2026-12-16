@@ -3,6 +3,7 @@ import SwiftUI
 /// Minimalistisches, einfarbiges Chatfenster.
 struct ChatView: View {
     @ObservedObject var model: ChatModel
+    @ObservedObject var updater: Updater
     var shortcutHint: String
     var onCaptureFull: () -> Void
     var onCaptureRegion: () -> Void
@@ -37,7 +38,14 @@ struct ChatView: View {
                 model.reset(); model.focusToken += 1
             }
             .disabled(model.messages.isEmpty && model.pendingQuote == nil && model.pendingImages.isEmpty)
-            IconButton(symbol: "gearshape", help: "Einstellungen  ⌘,", action: onSettings)
+            IconButton(symbol: "gearshape", help: updater.available == nil ? "Einstellungen  ⌘," : "Update verfügbar – Einstellungen öffnen",
+                       action: onSettings)
+                .overlay(alignment: .topTrailing) {
+                    if updater.available != nil {
+                        Circle().fill(.secondary).frame(width: 6, height: 6).offset(x: 1, y: 1)
+                            .accessibilityLabel("Update verfügbar")
+                    }
+                }
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)
