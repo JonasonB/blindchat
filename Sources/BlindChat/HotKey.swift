@@ -145,3 +145,45 @@ enum ShortcutConflicts {
         return warnings
     }
 }
+
+/// Alle Aktionen mit Tastenkürzel. Jedes Kürzel ist in den Einstellungen änderbar.
+enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
+    case openChat, newChat, dictate, captureScreen, captureRegion, closeChat, settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .openChat: "Chat öffnen/schließen"
+        case .newChat: "Neuer Chat"
+        case .dictate: "Diktieren"
+        case .captureScreen: "Bildschirm aufnehmen"
+        case .captureRegion: "Bereich aufnehmen"
+        case .closeChat: "Chat schließen"
+        case .settings: "Einstellungen"
+        }
+    }
+
+    /// Gilt überall (systemweit) statt nur im geöffneten Chat.
+    var isGlobal: Bool { self == .openChat }
+
+    var defaultShortcut: Shortcut {
+        switch self {
+        case .openChat: .default
+        case .newChat: Shortcut(keyCode: UInt32(kVK_ANSI_N), carbonModifiers: UInt32(cmdKey))
+        case .dictate: Shortcut(keyCode: UInt32(kVK_ANSI_S), carbonModifiers: UInt32(optionKey))
+        case .captureScreen: Shortcut(keyCode: UInt32(kVK_ANSI_B), carbonModifiers: UInt32(cmdKey))
+        case .captureRegion: Shortcut(keyCode: UInt32(kVK_ANSI_R), carbonModifiers: UInt32(cmdKey))
+        case .closeChat: Shortcut(keyCode: UInt32(kVK_Escape), carbonModifiers: 0)
+        case .settings: Shortcut(keyCode: UInt32(kVK_ANSI_Comma), carbonModifiers: UInt32(cmdKey))
+        }
+    }
+}
+
+extension Shortcut: Hashable {
+    /// Ohne ⌘⌥⌃⇧ nur für Esc und F-Tasten erlaubt – sonst würde normales Tippen blockiert.
+    static func allowedWithoutModifier(_ keyCode: UInt32) -> Bool {
+        keyCode == UInt32(kVK_Escape) || (122...135).contains(Int(keyCode))
+            || [96, 97, 98, 99, 100, 101, 103, 105, 107, 109, 111, 113, 118, 120].contains(Int(keyCode))
+    }
+}

@@ -4,9 +4,8 @@ import SwiftUI
 struct ChatView: View {
     @ObservedObject var model: ChatModel
     @ObservedObject var updater: Updater
-    var shortcutHint: String
-    var onCaptureFull: () -> Void
-    var onCaptureRegion: () -> Void
+    @ObservedObject var dictation: Dictation
+    var onDictate: () -> Void
     var onSettings: () -> Void
     @FocusState private var inputFocused: Bool
 
@@ -34,11 +33,11 @@ struct ChatView: View {
     private var toolbar: some View {
         HStack(spacing: 14) {
             Spacer()
-            IconButton(symbol: "square.and.pencil", help: "Neuer Chat  ⌘N") {
+            IconButton(symbol: "square.and.pencil", help: "Neuer Chat") {
                 model.reset(); model.focusToken += 1
             }
             .disabled(model.messages.isEmpty && model.pendingQuote == nil && model.pendingImages.isEmpty)
-            IconButton(symbol: "gearshape", help: updater.available == nil ? "Einstellungen  ⌘," : "Update verfügbar – Einstellungen öffnen",
+            IconButton(symbol: "gearshape", help: updater.available == nil ? "Einstellungen" : "Update verfügbar – Einstellungen öffnen",
                        action: onSettings)
                 .overlay(alignment: .topTrailing) {
                     if updater.available != nil {
@@ -111,12 +110,16 @@ struct ChatView: View {
                         return .handled
                     }
                     .padding(.vertical, 2)
-                IconButton(symbol: "camera.viewfinder", help: "Bereich aufnehmen  ⌘R", action: onCaptureRegion)
-                IconButton(symbol: "display", help: "Bildschirm aufnehmen  ⌘B", action: onCaptureFull)
+                if dictation.isRecording {
+                    IconButton(symbol: "waveform", size: 15, help: "Diktat beenden", action: onDictate)
+                        .symbolEffect(.variableColor.iterative, options: .repeating)
+                } else {
+                    IconButton(symbol: "mic", size: 15, help: "Diktieren", action: onDictate)
+                }
                 if model.isBusy {
                     IconButton(symbol: "stop.circle.fill", size: 19, help: "Abbrechen") { model.stopGenerating() }
                 } else {
-                    IconButton(symbol: "arrow.up.circle.fill", size: 19, help: "Senden  ↩︎") { model.send() }
+                    IconButton(symbol: "arrow.up.circle.fill", size: 19, help: "Senden") { model.send() }
                         .disabled(!model.canSend)
                         .opacity(model.canSend ? 1 : 0.35)
                 }

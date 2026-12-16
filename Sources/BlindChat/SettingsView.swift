@@ -13,12 +13,15 @@ final class SetupState: ObservableObject {
     @Published var loginRunning = false
 
     @Published var screenOK = ScreenCapture.hasPermission
+    @Published var dictationOK = Dictation.micAllowed && Dictation.speechAllowed
     /// Selbst gewählter Pfad zu `claude`; leer = automatisch suchen.
     @Published var customPath: String? = UserDefaults.standard.string(forKey: "claudePathOverride")
 
     @Published var shortcut: Shortcut
     @Published var shortcutError: String?
     @Published var shortcutWarnings: [String] = []
+    /// Kürzel im geöffneten Chat (alles außer „Chat öffnen“, das ist `shortcut`).
+    @Published private(set) var localShortcuts: [ShortcutAction: Shortcut] = [:]
 
     var onShortcutChange: ((Shortcut) -> Void)?
     private var loginProcess: Process?
@@ -32,11 +35,38 @@ final class SetupState: ObservableObject {
         } else {
             shortcut = .default
         }
+        if let data = UserDefaults.standard.data(forKey: "localShortcuts"),
+           let stored = try? JSONDecoder().decode([String: Shortcut].self, from: data) {
+            for (k, v) in stored { if let a = ShortcutAction(rawValue: k) { localShortcuts[a] = v } }
+        }
+    }
+
+    func shortcut(for action: ShortcutAction) -> Shortcut {
+        action.isGlobal ? shortcut : (localShortcuts[action] ?? action.defaultShortcut)
+    }
+
+    func setShortcut(_ s: Shortcut, for action: ShortcutAction) {
+        if action.isGlobal { setShortcut(s); return }
+        localShortcuts[action] = s == action.defaultShortcut ? nil : s
+        let raw = Dictionary(uniqueKeysWithValues: localShortcuts.map { ($0.key.rawValue, $0.value) })
+        if let data = try? JSONEncoder().encode(raw) { UserDefaults.standard.set(data, forKey: "localShortcuts") }
+    }
+
+    /// Aktion, die im Chat zu diesem Tastendruck gehört.
+    func localAction(for s: Shortcut) -> ShortcutAction? {
+        ShortcutAction.allCases.first { !$0.isGlobal && shortcut(for: $0) == s }
+    }
+
+    /// Andere Aktionen mit demselben Kürzel.
+    func duplicates(of action: ShortcutAction) -> [ShortcutAction] {
+        let s = shortcut(for: action)
+        return ShortcutAction.allCases.filter { $0 != action && shortcut(for: $0) == s }
     }
 
     func refresh() async {
         checking = true
         screenOK = ScreenCapture.hasPermission
+        dictationOK = Dictation.micAllowed && Dictation.speechAllowed
         let result = await Task.detached { () -> (String?, String?, ClaudeCLI.AuthStatus?) in
             guard let url = ClaudeCLI.locate() else { return (nil, nil, nil) }
             return (url.path, ClaudeCLI.version(url), ClaudeCLI.authStatus(url))
@@ -157,6 +187,10 @@ struct SettingsView: View {
                               ok: setup.screenOK,
                               request: { ScreenCapture.requestPermission() },
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+                PermissionRow(title: "Mikrofon & Spracherkennung", detail: "Fürs Diktieren. Die Erkennung läuft nur auf dem Mac.",
+                              ok: setup.dictationOK,
+                              request: { Task { _ = await Dictation.requestAccess(); await setup.refresh() } },
+                              settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
                 Button("Status aktualisieren") { Task { await setup.refresh() } }
             }
             if updater.available == nil { Section("Update") { UpdateSection(updater: updater) } }
@@ -233,18 +267,39 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var shortcutSection: some View {
-        LabeledContent("Chat öffnen") {
-            ShortcutRecorder(shortcut: setup.shortcut) { setup.setShortcut($0) }
+        ForEach(ShortcutAction.allCases) { action in
+            LabeledContent {
+                HStack(spacing: 6) {
+                    ShortcutRecorder(shortcut: setup.shortcut(for: action)) { setup.setShortcut($0, for: action) }
+                    Button { setup.setShortcut(action.defaultShortcut, for: action) } label: {
+                        Image(systemName: "arrow.uturn.backward")
+                    }
+                    .buttonStyle(.borderless).foregroundStyle(.secondary)
+                    .help("Auf \(action.defaultShortcut.display) zurücksetzen")
+                    .opacity(setup.shortcut(for: action) == action.defaultShortcut ? 0 : 1)
+                    .disabled(setup.shortcut(for: action) == action.defaultShortcut)
+                }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(action.title)
+                    if action.isGlobal { Text("systemweit").font(.caption).foregroundStyle(.secondary) }
+                }
+            }
+            let dups = setup.duplicates(of: action)
+            if !dups.isEmpty {
+                Label("Gleiches Kürzel wie „\(dups.map(\.title).joined(separator: "“, „"))“.", systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            if action.isGlobal {
+                if let err = setup.shortcutError {
+                    Label(err, systemImage: "exclamationmark.triangle").font(.callout)
+                }
+                ForEach(setup.shortcutWarnings, id: \.self) { w in
+                    Label(w, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.secondary)
+                }
+            }
         }
-        if let err = setup.shortcutError {
-            Label(err, systemImage: "exclamationmark.triangle").font(.callout)
-        }
-        ForEach(setup.shortcutWarnings, id: \.self) { w in
-            Label(w, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.secondary)
-        }
-        if setup.shortcut != .default {
-            Button("Auf ⌥Leertaste zurücksetzen") { setup.setShortcut(.default) }
-        }
+        Note("Kürzel anklicken und neue Kombination drücken; nochmal klicken bricht ab. Senden mit ↩︎, neue Zeile mit ⇧↩︎.")
     }
 }
 
@@ -375,7 +430,7 @@ struct ShortcutRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(recording ? "Kürzel drücken … (Esc bricht ab)" : shortcut.display) {
+        Button(recording ? "Kürzel drücken …" : shortcut.display) {
             recording ? stop() : start()
         }
         .frame(minWidth: 150)
@@ -386,10 +441,8 @@ struct ShortcutRecorder: View {
         recording = true
         NotificationCenter.default.post(name: .shortcutRecordingChanged, object: true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            if event.keyCode == 53 { stop(); return nil }
             let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
-            let isFunctionKey = (122...135).contains(Int(event.keyCode)) || [96, 97, 98, 99, 100, 101, 103, 105, 107, 109, 111, 113, 118, 120].contains(Int(event.keyCode))
-            guard !mods.isEmpty || isFunctionKey else { NSSound.beep(); return nil }
+            guard !mods.isEmpty || Shortcut.allowedWithoutModifier(UInt32(event.keyCode)) else { NSSound.beep(); return nil }
             onChange(Shortcut(event: event))
             stop()
             return nil

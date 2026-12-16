@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Kleines schwebendes Fenster. Kann Tastaturfokus bekommen, obwohl die App kein Dock-Icon hat.
 final class ChatPanel: NSPanel {
-    var onEscape: (() -> Void)?
-    var onCommand: ((String) -> Bool)?
+    /// Bekommt jeden Tastendruck zuerst; `true` = als Kürzel verarbeitet.
+    var onKey: ((NSEvent) -> Bool)?
 
     init(content: NSView) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 400, height: 380),
@@ -34,16 +34,7 @@ final class ChatPanel: NSPanel {
 
     /// Tastenkürzel abfangen, bevor das Textfeld sie bekommt.
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown {
-            if event.keyCode == 53 { // Esc
-                onEscape?(); return
-            }
-            let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            if mods == .command, let key = event.charactersIgnoringModifiers?.lowercased(),
-               let handler = onCommand, handler(key) {
-                return
-            }
-        }
+        if event.type == .keyDown, let onKey, onKey(event) { return }
         super.sendEvent(event)
     }
 

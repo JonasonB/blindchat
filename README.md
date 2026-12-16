@@ -5,7 +5,9 @@ Ein schneller Inkognito-Chat in der Menüleiste von macOS. Hinter dem Chat läuf
 - Öffnen per Klick auf das Menüleisten-Symbol (ein Geist mit Augenbinde) oder mit **⌥ Leertaste** (änderbar). Das Fenster erscheint direkt unter dem Symbol.
 - Markierter Text kommt als Zitat in den Chat, über das Dienste-Menü oder per ⌘C kurz vor dem Öffnen. Dafür braucht die App keine Sonderberechtigung.
 - **⌘B** fotografiert den ganzen Bildschirm, **⌘R** einen Bereich. Das Chatfenster ist dabei nicht im Bild.
+- **Diktieren** mit dem Mikrofon-Knopf neben Senden oder **⌥S**. Die Spracherkennung läuft nur auf dem Mac.
 - **Esc** oder ein Klick neben das Fenster schließt es, der Chat bleibt bis zum Beenden. **⌘N** verwirft alles.
+- Alle Tastenkürzel stehen in den Einstellungen und lassen sich dort ändern.
 - Unter jeder Antwort kopiert ein Knopf die Antwort in die Zwischenablage.
 - Ab macOS 27.3 zeigt eine **Live Activity** neben dem Geist laufende Punkte, solange Claude antwortet oder du einen Bereich auswählst, und einen Haken, wenn die Antwort bei geschlossenem Chat ankommt.
 
@@ -86,18 +88,23 @@ Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeld
 
 ## Bedienung
 
-| Aktion | Taste |
+| Aktion | Standard |
 |---|---|
-| Chat öffnen/schließen | ⌥ Leertaste (oder Klick aufs Menüleisten-Symbol) |
-| Senden | ↩︎ |
-| Neue Zeile | ⇧↩︎ oder ⌥↩︎ |
+| Chat öffnen/schließen (systemweit) | ⌥ Leertaste oder Klick aufs Menüleisten-Symbol |
+| Neuer Chat (alles verwerfen) | ⌘N |
+| Diktieren an/aus | ⌥S oder Mikrofon-Knopf |
 | Bildschirmfoto, ganzer Bildschirm | ⌘B |
 | Bildschirmfoto, Bereich | ⌘R, dann Rechteck aufziehen (Esc bricht ab) |
-| Neuer Chat (alles verwerfen) | ⌘N |
-| Fenster schließen (Chat bleibt) | Esc, ⌘W oder Klick daneben |
+| Fenster schließen (Chat bleibt) | Esc oder Klick daneben |
+| Einstellungen | ⌘, oder Zahnrad bzw. Rechtsklick aufs Menüleisten-Symbol |
+| Senden | ↩︎ oder Pfeil-Knopf |
+| Neue Zeile | ⇧↩︎ oder ⌥↩︎ |
 | Antwort kopieren | Kopier-Symbol unter der Antwort |
-| Einstellungen | ⌘, oder Rechtsklick aufs Menüleisten-Symbol |
 | Antwort abbrechen | Stopp-Knopf |
+
+**Tastenkürzel ändern:** *Einstellungen → Tastenkürzel* listet alle Kürzel. Kürzel anklicken, neue Kombination drücken, nochmal klicken bricht ab. Der Pfeil daneben setzt auf den Standard zurück. Belegst du zwei Aktionen gleich, zeigt die App einen Hinweis. Ohne ⌘⌥⌃⇧ sind nur Esc und F-Tasten erlaubt, damit normales Tippen nicht blockiert wird. Nur „Chat öffnen“ gilt systemweit, alle anderen nur bei offenem Chat.
+
+**Diktieren:** Beim ersten Mal fragt macOS nach **Mikrofon** und **Spracherkennung**. Der Text erscheint live im Eingabefeld und wird an schon Geschriebenes angehängt. Beendet wird das Diktat mit demselben Kürzel, dem Knopf, beim Senden oder beim Schließen des Fensters. BlindChat nutzt ausschließlich die Offline-Spracherkennung von macOS (`requiresOnDeviceRecognition`), Ton und Text verlassen den Mac also nicht und werden nicht gespeichert. Fehlt die Offline-Erkennung für deine Sprache, aktiviere einmal das Diktat unter *Systemeinstellungen → Tastatur*, dann lädt macOS sie.
 
 **Markierter Text:** Markiere Text in einer beliebigen App, dann Rechtsklick → **Dienste → In BlindChat fragen**. Der Chat öffnet sich, und der Text steht als Zitat über dem Eingabefeld. Er geht mit der nächsten Nachricht mit, mit ✕ entfernst du ihn vorher.
 
@@ -110,7 +117,7 @@ Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeld
 
 Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste → Text → „In BlindChat fragen“*. Erscheint der Eintrag nicht im Dienste-Menü, starte BlindChat einmal aus `/Applications` und melde dich ab und wieder an. Dann kennt macOS den Dienst.
 
-**Shortcut ändern:** *Einstellungen → Tastenkürzel*: Feld anklicken, neue Kombination drücken. Die App warnt in drei Fällen:
+**Konflikte beim systemweiten Kürzel:** Die App warnt in drei Fällen:
 
 - macOS nutzt das Kürzel bereits (z. B. Spotlight)
 - eine andere App hat es exklusiv belegt
@@ -123,8 +130,10 @@ Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturku
 | Berechtigung | Wofür | Ohne sie |
 |---|---|---|
 | **Bildschirm- & Systemaudioaufnahme** | ⌘B / ⌘R über ScreenCaptureKit | Keine Bildschirmfotos |
+| **Mikrofon** | Diktieren | Kein Diktat |
+| **Spracherkennung** | Diktiertes in Text umwandeln, nur auf dem Mac | Kein Diktat |
 
-Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Netzwerkzugriff hat nur der Claude-Code-Prozess. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Nach dem Erteilen der Bildschirmaufnahme die App einmal neu starten.
+Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Ins Netz gehen nur der Claude-Code-Prozess und die Update-Suche bei GitHub. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Nach dem Erteilen der Bildschirmaufnahme die App einmal neu starten.
 
 Die App braucht **keine Bedienungshilfen-Berechtigung**. Markierten Text gibt dir die jeweilige App über das Dienste-Menü selbst, BlindChat liest keine anderen Apps aus. Die App läuft ohne App-Sandbox, weil sie `claude` starten muss.
 
@@ -205,8 +214,9 @@ Sources/BlindChat/
   Updater.swift          Update-Suche und Selbst-Update über GitHub-Releases
   LiveActivity.swift     Live Activity in der Menüleiste (nur Status)
   MarkdownView.swift     Markdown-Darstellung
-  ChatPanel.swift        schwebendes Fenster, Esc und ⌘-Kürzel
-  HotKey.swift           globales Tastenkürzel und Konfliktprüfung
+  ChatPanel.swift        schwebendes Fenster, leitet Tasten an die Kürzel weiter
+  Dictation.swift        Diktat mit Offline-Spracherkennung
+  HotKey.swift           Kürzel-Aktionen, globales Tastenkürzel, Konfliktprüfung
   GhostIcon.swift        Menüleisten-Symbol (Geist mit Augenbinde)
   ClipboardWatcher.swift frisch Kopiertes als Zitat (für Apps ohne Dienste-Menü)
   ScreenCapture.swift    ScreenCaptureKit und Bereichsauswahl

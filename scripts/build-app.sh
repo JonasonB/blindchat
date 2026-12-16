@@ -40,6 +40,6 @@ if [[ -d "$APP/Contents/PlugIns/BlindChatWidgets.appex" ]]; then
   codesign --force --options runtime --timestamp=none --entitlements Resources/Widget.entitlements \
       --sign "$IDENTITY" "$APP/Contents/PlugIns/BlindChatWidgets.appex"
 fi
-codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
+codesign --force --options runtime --timestamp=none --entitlements Resources/BlindChat.entitlements --sign "$IDENTITY" "$APP"
 codesign --verify --verbose=1 "$APP"
 echo "Fertig: $(pwd)/$APP"

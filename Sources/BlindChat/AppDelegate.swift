@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let regionSelector = RegionSelector()
     private let clipboard = ClipboardWatcher()
     private let updater = Updater()
+    private let dictation = Dictation()
+    /// Text im Eingabefeld beim Start des Diktats; Erkanntes wird angehängt.
+    private var dictationBase = ""
+    private var dictationObserver: AnyCancellable?
     private var busyObserver: AnyCancellable?
     private var resetObserver: AnyCancellable?
     /// Antwort kam, während der Chat zu war: Haken im Symbol, bis der Chat geöffnet wird.
@@ -54,6 +58,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setup.onShortcutChange = { [weak self] s in self?.registerHotKey(s) }
         registerHotKey(setup.shortcut)
         updater.startAutomaticChecks()
+        dictation.onText = { [weak self] text in
+            guard let self, self.dictation.isRecording else { return }
+            self.model.draft = self.dictationBase + text
+        }
+        // Beim Senden Diktat beenden.
+        dictationObserver = model.$isBusy.filter { $0 }.sink { [weak self] _ in
+            MainActor.assumeIsolated { self?.dictation.stop() }
+        }
         NotificationCenter.default.addObserver(forName: .shortcutRecordingChanged, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -94,10 +106,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
             let menu = NSMenu()
-            menu.addItem(withTitle: "Chat öffnen (\(setup.shortcut.display))", action: #selector(openChatFromMenu), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "Chat öffnen", action: #selector(openChatFromMenu), keyEquivalent: "").target = self
             menu.addItem(withTitle: "Neuer Chat", action: #selector(newChat), keyEquivalent: "").target = self
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: ",").target = self
+            menu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
             menu.addItem(.separator())
             menu.addItem(withTitle: "BlindChat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             statusItem.menu = menu
@@ -117,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: ",").target = self
+        appMenu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
         appMenu.addItem(withTitle: "BlindChat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
@@ -139,33 +151,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupPanel() {
         let view = ChatView(model: model,
                             updater: updater,
-                            shortcutHint: setup.shortcut.display,
-                            onCaptureFull: { [weak self] in self?.captureFullScreen() },
-                            onCaptureRegion: { [weak self] in self?.captureRegion() },
+                            dictation: dictation,
+                            onDictate: { [weak self] in self?.toggleDictation() },
                             onSettings: { [weak self] in self?.showSettings() })
         let hosting = NSHostingView(rootView: view)
         panel = ChatPanel(content: hosting)
-        panel.onEscape = { [weak self] in self?.hidePanel() }
         // Klick neben das Fenster (anderes Fenster/andere App wird aktiv) schließt den Chat.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.panel.isVisible, !self.capturing else { return }
                 self.lastAutoHide = Date()
+                self.dictation.stop()
                 self.panel.orderOut(nil)
                 self.updateStatusIcon()
             }
         }
-        panel.onCommand = { [weak self] key in
-            guard let self else { return false }
-            switch key {
-            case "n": model.reset(); model.focusToken += 1; return true
-            case "b": captureFullScreen(); return true
-            case "r": captureRegion(); return true
-            case "w": hidePanel(); return true
-            case ",": showSettings(); return true
-            default: return false
-            }
+        // Alle Kürzel im Chat kommen aus den Einstellungen.
+        panel.onKey = { [weak self] event in
+            guard let self, let action = setup.localAction(for: Shortcut(event: event)) else { return false }
+            perform(action)
+            return true
         }
+    }
+
+    private func perform(_ action: ShortcutAction) {
+        switch action {
+        case .openChat: togglePanel()
+        case .newChat: dictation.stop(); model.reset(); model.focusToken += 1
+        case .dictate: toggleDictation()
+        case .captureScreen: captureFullScreen()
+        case .captureRegion: captureRegion()
+        case .closeChat: hidePanel()
+        case .settings: showSettings()
+        }
+    }
+
+    private func toggleDictation() {
+        if !dictation.isRecording {
+            let d = model.draft
+            dictationBase = d.isEmpty || d.hasSuffix(" ") || d.hasSuffix("\n") ? d : d + " "
+            model.statusNote = nil
+            Task {
+                await dictation.start()
+                if let err = dictation.error { model.statusNote = err }
+            }
+        } else {
+            dictation.stop()
+        }
+        model.focusToken += 1
     }
 
     private func registerHotKey(_ s: Shortcut) {
@@ -257,6 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func hidePanel() {
+        dictation.stop()
         panel.orderOut(nil)
         updateStatusIcon()   // vor NSApp.hide: macOS erlaubt neue Activities nur aus dem Vordergrund
         // Fokus an die vorherige App zurückgeben, sofern kein anderes Fenster offen ist.
@@ -364,6 +398,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "full": captureFullScreen(); return "ok"
             case "settings": showSettings(); return "ok"
             case "settings-frame": return "\(settingsWindow?.frame ?? .zero) content=\(settingsWindow?.contentLayoutRect ?? .zero) visible=\(NSScreen.main?.visibleFrame ?? .zero)"
+            case "dictate": toggleDictation(); return "ok"
+            case "setkey":
+                // "dictate 17 2048" = Diktieren auf ⌥T
+                let p = arg.split(separator: " ")
+                guard p.count == 3, let a = ShortcutAction(rawValue: String(p[0])), let k = UInt32(p[1]), let m = UInt32(p[2]) else { return "bad" }
+                setup.setShortcut(Shortcut(keyCode: k, carbonModifiers: m), for: a); return "ok"
+            case "dict-state": return "rec=\(dictation.isRecording) err=\(dictation.error ?? "-") mic=\(Dictation.micAllowed) speech=\(Dictation.speechAllowed) draft=\(model.draft) buffers=\(Dictation.debugBuffers) peak=\(Dictation.debugPeak) \(dictation.debugInfo)"
+            case "localkey": return "\(String(describing: setup.localAction(for: Shortcut(keyCode: UInt32(arg.split(separator: " ").last.flatMap { UInt32($0) } ?? 0), carbonModifiers: arg.hasPrefix("opt") ? 2048 : arg.hasPrefix("cmd") ? 256 : 0))))"
             case "update-check": Task { await self.updater.check() }; return "ok"
             case "update-state": return "\(updater.state) current=\(updater.currentVersion)"
             case "update-install": Task { await self.updater.install() }; return "ok"
