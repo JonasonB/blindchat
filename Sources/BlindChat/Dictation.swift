@@ -11,11 +11,31 @@ final class Dictation: ObservableObject {
     @Published var error: String?
     /// Der laufende Durchgang nutzt Apples Server (nur mit Erlaubnis).
     @Published private(set) var usesServer = false
+    /// Aktueller Sprechpegel 0…1, für die Anzeige am Mikrofon.
+    @Published private(set) var level: Float = 0
+
+    /// Pegel aus dem Audio-Thread übernehmen (geglättet: schnell hoch, langsamer runter).
+    nonisolated func report(level new: Float) {
+        Task { @MainActor in
+            let old = self.level
+            self.level = new > old ? new : old * 0.6 + new * 0.4
+        }
+    }
 
     /// Erkannter Text bis jetzt (wird laufend aktualisiert).
     var onText: ((String) -> Void)?
     /// Zugriff wurde gerade erst erteilt, aber das Mikrofon startet nicht: App neu starten.
     var onNeedsRelaunch: (() -> Void)?
+    /// Zwischenstand, z. B. „Lade Sprachmodell …“ (nil = ausblenden).
+    var onStatus: ((String?) -> Void)?
+    /// Beendet die neue Erkennung (macOS 26+), falls sie läuft.
+    private var modernStop: (() -> Void)?
+    /// Erkannter Text darf ins Eingabefeld (auch kurz nach dem Stoppen, bis die letzten Wörter fertig sind).
+    private(set) var acceptsText = false
+    /// Zählt Diktat-Durchgänge, damit ein alter Durchgang einen neuen nicht beendet.
+    private var session = 0
+    /// Name der zuletzt genutzten Erkennung (für Tests und Einstellungen).
+    private(set) var engineName = ""
 
     /// Erlaubt Apples Server-Erkennung, wenn der Mac nicht offline erkennen kann. Standard: aus.
     static var allowServer: Bool {
@@ -39,6 +59,9 @@ final class Dictation: ObservableObject {
     private var triedServerFallback = false
 
     func start() async {
+        #if DEBUG
+        debugInfo += " start(rec=\(isRecording))"
+        #endif
         guard !isRecording else { return }
         error = nil
         triedServerFallback = false
@@ -47,6 +70,53 @@ final class Dictation: ObservableObject {
             error = tr("Diktat braucht Zugriff auf Mikrofon und Spracherkennung (Einstellungen → Berechtigungen).", "Dictation needs access to the microphone and speech recognition (Settings → Permissions).")
             return
         }
+        // Ab macOS 26: neue Spracherkennung auf dem Mac (deutlich bessere Qualität).
+        if #available(macOS 26.0, *) {
+            session += 1
+            let mySession = session
+            let modern = ModernDictation()
+            modern.onLevel = { [weak self] l in self?.report(level: l) }
+            modern.onText = { [weak self] text in
+                guard let self, self.acceptsText, self.session == mySession else { return }
+                if !text.isEmpty { self.gotText = true }
+                self.onText?(text)
+            }
+            modern.onStatus = { [weak self] s in self?.onStatus?(s) }
+            modern.onFinished = { [weak self] in
+                if self?.session == mySession { self?.acceptsText = false }
+            }
+            modern.onFailure = { [weak self] err in
+                guard let self, self.isRecording, self.session == mySession else { return }
+                self.isRecording = false
+                self.acceptsText = false
+                self.modernStop = nil
+                modern.stop()
+                if !self.stoppedByUser { self.error = Self.describe(err as NSError, locale: Locale.current) }
+            }
+            do {
+                try await modern.start(locales: Self.dictationLocales())
+                modernStop = { modern.stop() }
+                engineName = modern.kind == .speech ? "SpeechTranscriber" : "DictationTranscriber"
+                gotText = false
+                stoppedByUser = false
+                acceptsText = true
+                isRecording = true
+                return
+            } catch ModernDictation.ModernError.unsupported {
+                onStatus?(nil)   // weiter mit der klassischen Erkennung
+            } catch ModernDictation.ModernError.noMicrophone {
+                onStatus?(nil)
+                if wasUndetermined { onNeedsRelaunch?() } else { error = tr("Mikrofon konnte nicht gestartet werden.", "The microphone could not be started.") }
+                return
+            } catch {
+                onStatus?(nil)
+                self.error = tr("Das Sprachmodell konnte nicht geladen werden (\(error.localizedDescription)).",
+                                "The speech model could not be downloaded (\(error.localizedDescription)).")
+                return
+            }
+        }
+        engineName = "SFSpeechRecognizer"
+        acceptsText = false
         guard let recognizer = Self.recognizer(), recognizer.isAvailable else {
             error = tr("Spracherkennung ist gerade nicht verfügbar. Ist das Diktat unter Systemeinstellungen → Tastatur eingeschaltet?", "Speech recognition is not available right now. Is Dictation turned on under System Settings → Keyboard?")
             return
@@ -86,6 +156,7 @@ final class Dictation: ObservableObject {
                 for i in 0..<Int(buffer.frameLength) { Self.debugPeak = max(Self.debugPeak, abs(ch[i])) }
             }
             #endif
+            self.report(level: AudioLevel.of(buffer))
             request.append(buffer)
         }
         do {
@@ -166,15 +237,37 @@ final class Dictation: ObservableObject {
     }
 
     /// Vom Nutzer beendet (Knopf, Kürzel, Senden, Fenster zu).
-    func stop() {
+    /// Beendet das Diktat. `keepPending`: die letzten Wörter noch übernehmen (Mikrofon-Knopf);
+    /// sonst (Senden, Neuer Chat, Fenster zu) sofort nichts mehr ins Eingabefeld schreiben.
+    func stop(keepPending: Bool = false) {
+        #if DEBUG
+        debugInfo += " stop(rec=\(isRecording),keep=\(keepPending),s=\(session))"
+        #endif
         guard isRecording else { return }
         stoppedByUser = true
+        if let modernStop {
+            self.modernStop = nil
+            isRecording = false
+            level = 0
+            if !keepPending { acceptsText = false }
+            modernStop()
+            if keepPending {
+                // Sicherheitsnetz, falls die Erkennung kein Ende meldet.
+                let mySession = session
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(4))
+                    if self?.session == mySession { self?.acceptsText = false }
+                }
+            }
+            return
+        }
         finish()
     }
 
     private func finish() {
         guard isRecording else { return }
         isRecording = false
+        level = 0
         usesServer = false
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
@@ -227,6 +320,26 @@ final class Dictation: ObservableObject {
     static var speechStatus: SFSpeechRecognizerAuthorizationStatus { SFSpeechRecognizer.authorizationStatus() }
     static var micAllowed: Bool { micStatus == .authorized }
     static var speechAllowed: Bool { speechStatus == .authorized }
+
+    /// Sprachen fürs Diktat: Systemsprache, dann eine offline verfügbare Variante derselben Sprache.
+    static func dictationLocales() -> [Locale] {
+        var list = [Locale.current]
+        if let l = recognizer()?.locale { list.append(l) }
+        if let code = Locale.current.language.languageCode?.identifier { list.append(Locale(identifier: code)) }
+        return list
+    }
+
+    /// Welche Erkennung blindchat auf diesem Mac nutzt (für die Einstellungen).
+    static func engineDescription() async -> (name: String, modern: Bool) {
+        if #available(macOS 26.0, *), let (kind, _) = await ModernDictation.kind(for: dictationLocales()) {
+            return kind == .speech
+                ? (tr("Neue Apple-Erkennung, auf dem Mac", "New Apple recognition, on this Mac"), true)
+                : (tr("Apple-Diktatmodell, auf dem Mac", "Apple dictation model, on this Mac"), true)
+        }
+        return offlineAvailable
+            ? (tr("Klassische Erkennung, auf dem Mac", "Classic recognition, on this Mac"), false)
+            : (tr("auf diesem Mac nicht offline verfügbar", "not available offline on this Mac"), false)
+    }
 
     /// Kann dieser Mac die aktuelle Sprache offline erkennen? (laut macOS und ohne gescheiterten Versuch)
     static var offlineAvailable: Bool { !offlineFailed && (recognizer()?.supportsOnDeviceRecognition ?? false) }

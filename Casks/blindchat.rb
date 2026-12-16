@@ -1,6 +1,6 @@
 cask "blindchat" do
-  version "1.8"
-  sha256 "7f872a3851dbea0a7b21aaabb1ce722bb8db3cc30a12a1b666ea69a9eee08c19"
+  version "1.9"
+  sha256 "12564dda1a40075f0cb150435aef9b452fa1a3fb1fe775bfa29f84625cc0bf6d"
 
   url "https://github.com/JonasonB/blindchat/releases/download/v#{version}/BlindChat.zip"
   name "blindchat"

@@ -173,7 +173,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            if updater.available != nil { Section("Update") { UpdateSection(updater: updater) } }
+            Section("Update") { UpdateSection(updater: updater) }
             Section("Claude Code") { claudeSection }
             Section(tr("Allgemein", "General")) { LoginItemToggle() }
             Section(tr("Modell", "Model")) { ModelPicker() }
@@ -197,7 +197,6 @@ struct SettingsView: View {
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
                 Button(tr("Status aktualisieren", "Refresh status")) { Task { await setup.refresh() } }
             }
-            if updater.available == nil { Section("Update") { UpdateSection(updater: updater) } }
             Section(tr("Inkognito", "Incognito")) {
                 Note(tr("Verlauf und Bilder liegen nur im Arbeitsspeicher. ⌘N oder Beenden verwirft alles. Claude Code läuft ohne Werkzeuge, Sitzungsspeicherung, Hooks, Plugins, MCP-Server und CLAUDE.md.", "History and images live only in memory. ⌘N or quitting discards everything. Claude Code runs without tools, session storage, hooks, plugins, MCP servers and CLAUDE.md."))
             }
@@ -409,18 +408,19 @@ struct LoginItemToggle: View {
 
 struct DictationServerToggle: View {
     @State private var on = Dictation.allowServer
-    private let offline = Dictation.offlineAvailable
+    @State private var local: Bool?
     var body: some View {
-        LabeledContent(tr("Offline-Erkennung", "Offline recognition")) {
-            Text(offline ? tr("auf diesem Mac verfügbar", "available on this Mac") : tr("auf diesem Mac nicht verfügbar", "not available on this Mac")).foregroundStyle(.secondary)
+        Group {
+            if local != false {
+                Note(tr("Diktieren läuft komplett auf deinem Mac.", "Dictation runs entirely on your Mac."))
+            } else {
+                Toggle(tr("Über Apple erkennen", "Recognize via Apple"), isOn: $on)
+                    .onChange(of: on) { _, v in Dictation.allowServer = v }
+                Note(tr("Dieser Mac kann Sprache nicht selbst erkennen. Ist der Schalter an, geht der Ton dafür an Apple.",
+                        "This Mac can’t recognize speech by itself. With this on, the audio is sent to Apple for that."))
+            }
         }
-        if offline {
-            Note(tr("Ton und Text bleiben beim Diktieren auf dem Mac.", "Audio and text stay on this Mac while dictating."))
-        } else {
-            Toggle(tr("Spracherkennung über Apple erlauben", "Allow speech recognition via Apple"), isOn: $on)
-                .onChange(of: on) { _, v in Dictation.allowServer = v }
-            Note(tr("Dieser Mac kann nicht offline erkennen, oft bei Intel-Macs. Mit diesem Schalter geht der Ton zur Umwandlung an Apple, nicht an Anthropic. Ohne ihn bleibt das Diktat aus.", "This Mac can’t recognize speech offline, common on Intel Macs. With this switch the audio is sent to Apple for transcription, not to Anthropic. Without it, dictation stays off."))
-        }
+        .task { local = await Dictation.engineDescription().modern || Dictation.offlineAvailable }
     }
 }
 

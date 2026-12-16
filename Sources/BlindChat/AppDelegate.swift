@@ -71,12 +71,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         permissions.start()
         dictation.onNeedsRelaunch = { AppRelaunch.relaunch() }
+        dictation.onStatus = { [weak self] s in self?.model.statusNote = s }
         if UserDefaults.standard.bool(forKey: AppRelaunch.reopenKey) {
             UserDefaults.standard.removeObject(forKey: AppRelaunch.reopenKey)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showPanel() }
         }
         dictation.onText = { [weak self] text in
-            guard let self, self.dictation.isRecording else { return }
+            guard let self, self.dictation.isRecording || self.dictation.acceptsText else { return }
             self.model.draft = self.dictationBase + text
         }
         // Beim Senden Diktat beenden.
@@ -245,7 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let err = dictation.error { model.statusNote = err }
             }
         } else {
-            dictation.stop()
+            dictation.stop(keepPending: true)
         }
         model.focusToken += 1
     }
@@ -497,7 +498,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let p = arg.split(separator: " ")
                 guard p.count == 3, let a = ShortcutAction(rawValue: String(p[0])), let k = UInt32(p[1]), let m = UInt32(p[2]) else { return "bad" }
                 setup.setShortcut(Shortcut(keyCode: k, carbonModifiers: m), for: a); return "ok"
-            case "dict-state": return "rec=\(dictation.isRecording) err=\(dictation.error ?? "-") mic=\(Dictation.micAllowed) speech=\(Dictation.speechAllowed) draft=\(model.draft) buffers=\(Dictation.debugBuffers) peak=\(Dictation.debugPeak) \(dictation.debugInfo)"
+            case "dict-state": return "lvl=\(String(format: "%.2f", dictation.level)) y=\(ModernDebug.yields) r=\(ModernDebug.results) e=\(ModernDebug.error) engine=\(dictation.engineName) rec=\(dictation.isRecording) err=\(dictation.error ?? "-") mic=\(Dictation.micAllowed) speech=\(Dictation.speechAllowed) draft=\(model.draft) buffers=\(Dictation.debugBuffers) peak=\(Dictation.debugPeak) \(dictation.debugInfo)"
             case "localkey": return "\(String(describing: setup.localAction(for: Shortcut(keyCode: UInt32(arg.split(separator: " ").last.flatMap { UInt32($0) } ?? 0), carbonModifiers: arg.hasPrefix("opt") ? 2048 : arg.hasPrefix("cmd") ? 256 : 0))))"
             case "update-check": Task { await self.updater.check() }; return "ok"
             case "update-state": return "\(updater.state) current=\(updater.currentVersion)"

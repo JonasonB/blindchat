@@ -156,9 +156,15 @@ Kopierst du eine Datei mit ⌘C und öffnest den Chat innerhalb von 8 Sekunden, 
 
 **Tastenkürzel ändern:** *Einstellungen → Tastenkürzel* listet alle Kürzel. Kürzel anklicken, neue Kombination drücken, nochmal klicken bricht ab. Der Pfeil daneben setzt auf den Standard zurück. Belegst du zwei Aktionen gleich, zeigt die App einen Hinweis. Ohne ⌘⌥⌃⇧ sind nur Esc und F-Tasten erlaubt, damit normales Tippen nicht blockiert wird. Nur „Chat öffnen“ gilt systemweit, alle anderen nur bei offenem Chat.
 
-**Diktieren:** Beim ersten Mal fragt macOS nach **Mikrofon** und **Spracherkennung**. Der Text erscheint live im Eingabefeld und wird an schon Geschriebenes angehängt. Beendet wird das Diktat mit demselben Kürzel, dem Knopf, beim Senden oder beim Schließen des Fensters. Standardmäßig nutzt blindchat nur die Offline-Spracherkennung von macOS (`requiresOnDeviceRecognition`). Ton und Text verlassen den Mac dann nicht und werden nicht gespeichert. Fehlt die Offline-Erkennung für deine Sprache, aktiviere einmal das Diktat unter *Systemeinstellungen → Tastatur*, dann lädt macOS sie.
+**Diktieren:** Beim ersten Mal fragt macOS nach **Mikrofon** und **Spracherkennung**. Der Text erscheint live im Eingabefeld und wird an schon Geschriebenes angehängt. Beendet wird das Diktat mit demselben Kürzel, dem Knopf, beim Senden oder beim Schließen des Fensters. Ton und Text verlassen den Mac nicht und werden nicht gespeichert. blindchat nimmt die beste Erkennung, die dein Mac bietet:
 
-Manche Macs, oft Intel-Macs, können gar nicht offline erkennen, oder macOS meldet die Erkennung als verfügbar, sie klappt aber nicht. Nur auf solchen Macs erscheint unter *Einstellungen → Diktat* der Schalter **Spracherkennung über Apple erlauben**, standardmäßig aus. Ist er an, geht der Ton zur Umwandlung an Apple, nicht an Anthropic, und nur dann, wenn der Mac nicht offline erkennen kann. Klappt das Diktat nicht, steht der Grund klein über dem Eingabefeld.
+- **Ab macOS 26 mit Apple-Chip:** Apples neues Sprachmodell (`SpeechTranscriber`, dasselbe wie in Notizen und Sprachmemos), deutlich besser als das klassische Diktat.
+- **Ab macOS 26 auf Intel:** Apples Diktatmodell auf dem Mac (`DictationTranscriber`).
+- **macOS 14 und 15:** die klassische Offline-Erkennung von macOS (`requiresOnDeviceRecognition`). Fehlt sie für deine Sprache, aktiviere einmal das Diktat unter *Systemeinstellungen → Tastatur*, dann lädt macOS sie.
+
+Ab macOS 26 lädt macOS das Sprachmodell beim ersten Diktat einmalig herunter („Lade Sprachmodell“).
+
+Unter macOS 14 und 15 können manche Macs, oft Intel-Macs, gar nicht offline erkennen, oder macOS meldet die Erkennung als verfügbar, sie klappt aber nicht. Nur auf solchen Macs erscheint unter *Einstellungen → Diktat* der Schalter **Über Apple erkennen**, standardmäßig aus. Ist er an, geht der Ton zur Umwandlung an Apple, nicht an Anthropic, und nur dann, wenn der Mac nicht offline erkennen kann. Klappt das Diktat nicht, steht der Grund klein über dem Eingabefeld.
 
 Claude Code hat zwar eine eigene Sprachfunktion (`/voice`), die gibt es aber nur in der interaktiven Oberfläche im Terminal und nicht über die Kommandozeile, die blindchat nutzt.
 
@@ -273,6 +279,7 @@ Sources/BlindChat/
   MarkdownView.swift     Markdown-Darstellung
   ChatPanel.swift        schwebendes Fenster, leitet Tasten an die Kürzel weiter
   Dictation.swift        Diktat mit Spracherkennung von macOS
+  ModernDictation.swift  neue Sprachmodelle auf dem Mac ab macOS 26
   PermissionWatcher.swift Neustart nach erteilter Berechtigung
   Localization.swift     deutsche und englische Texte
   HotKey.swift           Kürzel-Aktionen, globales Tastenkürzel, Konfliktprüfung

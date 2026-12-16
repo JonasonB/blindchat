@@ -142,12 +142,7 @@ struct ChatView: View {
                         return .handled
                     }
                     .padding(.vertical, 2)
-                if dictation.isRecording {
-                    IconButton(symbol: "waveform", size: 15, help: tr("Diktat beenden", "Stop dictation"), action: onDictate)
-                        .symbolEffect(.variableColor.iterative, options: .repeating)
-                } else {
-                    IconButton(symbol: "mic", size: 15, help: tr("Diktieren", "Dictate"), action: onDictate)
-                }
+                MicButton(recording: dictation.isRecording, level: dictation.level, action: onDictate)
                 if model.isBusy {
                     IconButton(symbol: "stop.circle.fill", size: 19, help: tr("Abbrechen", "Stop")) { model.stopGenerating() }
                 } else {
@@ -167,6 +162,39 @@ struct ChatView: View {
 }
 
 /// Schlichter Symbol-Knopf ohne Rahmen.
+/// Mikrofon: im Diktat füllt es sich grau von unten, so hoch wie der Sprechpegel.
+struct MicButton: View {
+    let recording: Bool
+    let level: Float
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Image(systemName: "mic")
+                    .foregroundStyle(.secondary)
+                if recording {
+                    Image(systemName: "mic.fill")
+                        .foregroundStyle(.primary.opacity(0.75))
+                        .mask(alignment: .bottom) {
+                            GeometryReader { g in
+                                Rectangle()
+                                    .frame(height: g.size.height * CGFloat(0.22 + 0.78 * level))
+                                    .frame(maxHeight: .infinity, alignment: .bottom)
+                            }
+                        }
+                        .animation(.easeOut(duration: 0.12), value: level)
+                }
+            }
+            .font(.system(size: 15, weight: .regular))
+            .frame(width: 22, height: 22)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help(recording ? tr("Diktat beenden", "Stop dictation") : tr("Diktieren", "Dictate"))
+    }
+}
+
 struct IconButton: View {
     let symbol: String
     var size: CGFloat = 14
