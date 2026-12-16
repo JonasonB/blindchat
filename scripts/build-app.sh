@@ -1,0 +1,45 @@
+#!/bin/zsh
+# Baut BlindChat.app (Release) nach ./build/BlindChat.app.
+# Optional: SIGN_IDENTITY="Name des Zertifikats" für eine stabile Signatur,
+# damit macOS die Berechtigungen nach einem Neubau nicht erneut abfragt.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# CONFIG=debug baut eine Testversion (mit Test-Fernsteuerung) nach build/debug/.
+CONFIG="${CONFIG:-release}"
+swift build -c "$CONFIG"
+BIN="$(swift build -c "$CONFIG" --show-bin-path)/BlindChat"
+
+if [[ "$CONFIG" == "release" ]]; then APP="build/BlindChat.app"; else APP="build/debug/BlindChat.app"; fi
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/BlindChat"
+cp Resources/Info.plist "$APP/Contents/Info.plist"
+
+# Live-Activity-Erweiterung (WidgetKit, ab macOS 27.3). SwiftPM kann keine .appex bauen,
+# darum direkt mit swiftc. Gleicher Modulname wie die App, damit ActivityKit die Attribute zuordnet.
+SDKVER="$(xcrun --sdk macosx --show-sdk-version)"
+if [[ "${SDKVER%%.*}" -ge 27 ]]; then
+  APPEX="$APP/Contents/PlugIns/BlindChatWidgets.appex"
+  mkdir -p "$APPEX/Contents/MacOS"
+  OPT="-O"; [[ "$CONFIG" == "debug" ]] && OPT="-Onone"
+  xcrun swiftc $OPT -parse-as-library -application-extension -Xlinker -application_extension \
+      -Xlinker -e -Xlinker _NSExtensionMain -module-name BlindChat -target "$(uname -m)-apple-macos27.3" \
+      Widget/Shared.swift Widget/BlindChatWidgets.swift -o "$APPEX/Contents/MacOS/BlindChatWidgets"
+  cp Resources/Widget-Info.plist "$APPEX/Contents/Info.plist"
+else
+  echo "Hinweis: SDK $SDKVER < 27 – Live Activity wird ausgelassen."
+fi
+
+
+# Ohne Vorgabe: erstes "Apple Development"-Zertifikat, sonst ad-hoc ("-").
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -p codesigning -v 2>/dev/null | awk '/Apple Development/ {print $2; exit}')}"
+IDENTITY="${IDENTITY:--}"
+echo "Signiere mit: $IDENTITY"
+if [[ -d "$APP/Contents/PlugIns/BlindChatWidgets.appex" ]]; then
+  codesign --force --options runtime --timestamp=none --entitlements Resources/Widget.entitlements \
+      --sign "$IDENTITY" "$APP/Contents/PlugIns/BlindChatWidgets.appex"
+fi
+codesign --force --options runtime --timestamp=none --sign "$IDENTITY" "$APP"
+codesign --verify --verbose=1 "$APP"
+echo "Fertig: $(pwd)/$APP"
