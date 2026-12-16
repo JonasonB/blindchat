@@ -39,6 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var selectingRegion = false { didSet { updateStatusIcon() } }
     /// Zeitpunkt, an dem das Fenster durch einen Klick daneben geschlossen wurde.
     private var lastAutoHide = Date.distantPast
+    /// App, aus der der Chat zuletzt geöffnet wurde.
+    private var returnApp: NSRunningApplication?
+    /// Angeheftetes Fenster bleibt dort, wo man es hingeschoben hat.
+    private var panelWasPlaced = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         removeLeftoverTempDirs()
@@ -100,6 +104,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.target = self
             button.action = #selector(statusItemClicked(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            // Dateien/Bilder aufs Symbol ziehen: beim Loslassen öffnet sich der Chat mit dem Anhang.
+            // NSWindow reicht Drag-Ereignisse an seinen Delegate weiter.
+            button.window?.registerForDraggedTypes(Attachments.dragTypes + [.string])
+            button.window?.delegate = self
         }
     }
 
@@ -154,13 +162,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             updater: updater,
                             dictation: dictation,
                             onDictate: { [weak self] in self?.toggleDictation() },
-                            onSettings: { [weak self] in self?.showSettings() })
-        let hosting = NSHostingView(rootView: view)
+                            onSettings: { [weak self] in self?.showSettings() },
+                            onCopyAndReturn: { [weak self] text in self?.copyAndReturn(text) })
+        let hosting = DropHostingView(rootView: view)
+        hosting.accepts = { [weak self] pb in self?.canAccept(pb) ?? false }
+        hosting.onDragChanged = { [weak self] on in self?.model.dropTargeted = on }
+        hosting.onDrop = { [weak self] pb in self?.accept(pb) ?? false }
         panel = ChatPanel(content: hosting)
+        // Gemerkte Fenstergröße.
+        if let s = UserDefaults.standard.string(forKey: "panelSize") {
+            let size = NSSizeFromString(s)
+            if size.width >= 320, size.height >= 220 { panel.setContentSize(size) }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didEndLiveResizeNotification, object: panel, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                UserDefaults.standard.set(NSStringFromSize(self.panel.contentLayoutRect.size), forKey: "panelSize")
+            }
+        }
         // Klick neben das Fenster (anderes Fenster/andere App wird aktiv) schließt den Chat.
         NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.panel.isVisible, !self.capturing else { return }
+                guard let self, self.panel.isVisible, !self.capturing, !self.model.pinned else { return }
                 self.lastAutoHide = Date()
                 self.dictation.stop()
                 self.panel.orderOut(nil)
@@ -173,6 +196,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // ↑ im leeren Eingabefeld holt die letzte eigene Nachricht zum Bearbeiten.
             if event.keyCode == 126, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
                model.recallLast() { return true }
+            // ⌘V mit Datei oder Bild in der Zwischenablage: als Anhang. Text fügt das Textfeld normal ein.
+            if event.keyCode == 9, event.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
+               let result = Attachments.from(pasteboard: .general) {
+                model.add(result); return true
+            }
             guard let action = setup.localAction(for: Shortcut(event: event)) else { return false }
             perform(action)
             return true
@@ -186,6 +214,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .dictate: toggleDictation()
         case .captureScreen: captureFullScreen()
         case .captureRegion: captureRegion()
+        case .copyAndReturn:
+            if let last = model.messages.last(where: { $0.role == .assistant && !$0.isStreaming && !$0.text.isEmpty }) {
+                copyAndReturn(last.text)
+            } else { NSSound.beep() }
         case .closeChat: hidePanel()
         case .settings: showSettings()
         }
@@ -221,7 +253,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func togglePanel() {
         if panel.isVisible && panel.isKeyWindow { hidePanel(); return }
         // Gerade eben mit ⌘C Kopiertes als Zitat anbieten (für Apps ohne Dienste-Menü).
-        if let text = clipboard.freshText() { model.pendingQuote = text }
+        switch clipboard.freshContent() {
+        case .text(let text): model.pendingQuote = text
+        case .attachments(let r): model.add(r)
+        case nil: break
+        }
         showPanel()
     }
 
@@ -278,9 +314,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Kopiert eine Antwort, schließt den Chat und holt die App nach vorn, aus der man kam.
+    /// Einfügen mit ⌘V macht man dort selbst (automatisches Einfügen bräuchte die Bedienungshilfen).
+    private func copyAndReturn(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        clipboard.ignoreCurrentChange()
+        let target = returnApp
+        dictation.stop()
+        panel.orderOut(nil)
+        updateStatusIcon()
+        if let target, !target.isTerminated { target.activate() } else { NSApp.hide(nil) }
+    }
+
     private func showPanel() {
         unseenAnswer = false
-        if !panel.isVisible { positionBelowStatusItem() }
+        // App merken, aus der der Chat geöffnet wird.
+        if let front = NSWorkspace.shared.frontmostApplication, front != NSRunningApplication.current {
+            returnApp = front
+            model.returnAppName = front.localizedName
+        }
+        if !panel.isVisible && !(model.pinned && panelWasPlaced) { positionBelowStatusItem(); panelWasPlaced = true }
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         model.focusToken += 1
@@ -413,6 +467,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "web": ClaudeCLI.webAccess = arg == "on"; return "web=\(ClaudeCLI.webAccess)"
             case "recall": return "\(model.recallLast()) editing=\(model.editingLast) draft=\(model.draft)"
             case "regen": model.regenerate(); return "ok"
+            case "attach": model.add(Attachments.from(urls: arg.split(separator: "|").map { URL(fileURLWithPath: String($0)) })); return "ok"
+            case "dropcheck":
+                let w = statusItem.button?.window
+                let sel = NSSelectorFromString("performDragOperation:")
+                return "delegateIsSelf=\(w?.delegate === self) responds=\(self.responds(to: sel)) hosting=\(panel.contentView?.registeredDraggedTypes.count ?? 0)"
+            case "pin": model.pinned = arg == "on"; return "pinned=\(model.pinned)"
+            case "front": return "front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "-") return=\(model.returnAppName ?? "-") visible=\(panel.isVisible) pinned=\(model.pinned) size=\(panel.frame.size)"
             case "login":
                 do {
                     if arg == "on" { try SMAppService.mainApp.register() } else if arg == "off" { try SMAppService.mainApp.unregister() }
@@ -454,7 +515,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return """
                 panelVisible=\(panel.isVisible) key=\(panel.isKeyWindow) busy=\(model.isBusy)
                 draft=\(model.draft)
-                quote=\(model.pendingQuote ?? "-") images=\(model.pendingImages.map { "\($0.mediaType) \($0.data.count)B" })
+                quote=\(model.pendingQuote ?? "-") images=\(model.pendingImages.map { "\($0.mediaType) \($0.name ?? "-") \($0.data.count)B" })
                 note=\(model.statusNote ?? "-")
                 shortcut=\(setup.shortcut.display) error=\(setup.shortcutError ?? "-") warnings=\(setup.shortcutWarnings)
                 claude=\(setup.claudePath ?? "-") loggedIn=\(String(describing: setup.loggedIn)) screen=\(ScreenCapture.hasPermission)
@@ -476,5 +537,44 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in items where url.lastPathComponent.hasPrefix("BlindChat-") {
             try? FileManager.default.removeItem(at: url)
         }
+    }
+}
+
+// MARK: - Hineinziehen aufs Menüleisten-Symbol
+
+extension AppDelegate: NSWindowDelegate, NSDraggingDestination {
+    func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        guard canAccept(sender.draggingPasteboard) else { return [] }
+        statusItem.button?.highlight(true)
+        return .copy
+    }
+
+    func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        canAccept(sender.draggingPasteboard) ? .copy : []
+    }
+
+    func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        statusItem.button?.highlight(false)
+    }
+
+    func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        statusItem.button?.highlight(false)
+        guard accept(sender.draggingPasteboard) else { return false }
+        showPanel()
+        return true
+    }
+
+    /// Übernimmt Gezogenes: Dateien/Bilder als Anhang, Text als Zitat.
+    func accept(_ pb: NSPasteboard) -> Bool {
+        if let result = Attachments.from(pasteboard: pb, allowPlainTextFallback: true) {
+            model.add(result)
+        } else if let text = pb.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            model.pendingQuote = text
+        } else { return false }
+        return true
+    }
+
+    func canAccept(_ pb: NSPasteboard) -> Bool {
+        Attachments.from(pasteboard: pb, allowPlainTextFallback: true) != nil || pb.string(forType: .string) != nil
     }
 }

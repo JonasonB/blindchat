@@ -1,12 +1,28 @@
 import AppKit
 import Foundation
 
-/// Ein Bild, das nur im Arbeitsspeicher liegt.
+/// Ein Anhang (Bild, PDF oder Textdatei), der nur im Arbeitsspeicher liegt.
 struct ImageAttachment: Identifiable {
+    enum Kind { case image, pdf, text }
     let id = UUID()
-    let data: Data            // PNG oder JPEG, für die API verkleinert
-    let mediaType: String     // "image/png" oder "image/jpeg"
+    let kind: Kind
+    let data: Data            // Bild: PNG/JPEG verkleinert · PDF: Datei · Text: UTF-8
+    let mediaType: String     // "image/png", "image/jpeg", "application/pdf", "text/plain"
     let thumbnail: NSImage
+    /// Dateiname (bei Bildern aus der Zwischenablage nil).
+    var name: String? = nil
+
+    /// PDF-Datei.
+    init(pdf: Data, name: String) {
+        kind = .pdf; data = pdf; mediaType = "application/pdf"; self.name = name
+        thumbnail = NSWorkspace.shared.icon(for: .pdf)
+    }
+
+    /// Textdatei (Quelltext, Markdown, CSV, JSON …).
+    init(text: String, name: String, icon: NSImage) {
+        kind = .text; data = Data(text.utf8); mediaType = "text/plain"; self.name = name
+        thumbnail = icon
+    }
 
     /// Verkleinert auf max. 1568 px an der langen Kante (mehr nutzt das Modell nicht)
     /// und wählt PNG oder, falls zu groß, JPEG.
@@ -31,6 +47,7 @@ struct ImageAttachment: Identifiable {
             data = jpg; mediaType = "image/jpeg"
         } else { return nil }
         thumbnail = NSImage(cgImage: scaled, size: size)
+        kind = .image
     }
 }
 
@@ -55,6 +72,19 @@ final class ChatModel: ObservableObject {
     @Published var pendingImages: [ImageAttachment] = []
     @Published var isBusy = false
     @Published var statusNote: String?
+    /// Fenster angeheftet: bleibt offen, wenn man daneben klickt.
+    @Published var pinned = false
+    /// Gerade wird etwas übers Fenster gezogen (Rahmen anzeigen).
+    @Published var dropTargeted = false
+    /// App, aus der der Chat geöffnet wurde („Kopieren und zurück“).
+    @Published var returnAppName: String?
+
+    /// Anhänge übernehmen (⌘V, Drag & Drop, Menüleisten-Symbol). Probleme als Hinweis zeigen.
+    func add(_ result: Attachments.Result) {
+        pendingImages += result.attachments
+        statusNote = result.problems.isEmpty ? nil : result.problems.joined(separator: " ")
+        focusToken += 1
+    }
     /// Wird erhöht, wenn das Eingabefeld den Fokus bekommen soll.
     @Published var focusToken = 0
 
@@ -141,6 +171,7 @@ final class ChatModel: ObservableObject {
         draft = ""
         pendingQuote = nil
         pendingImages = []
+        statusNote = nil
         messages.append(userMessage)
 
         do {
@@ -163,7 +194,7 @@ final class ChatModel: ObservableObject {
         var content: [[String: Any]] = []
         if needsHistoryReplay, !previous.isEmpty {
             content.append(["type": "text", "text": Self.transcript(of: previous)])
-            for img in previous.flatMap(\.images) { content.append(Self.imageBlock(img)) }
+            for att in previous.flatMap(\.images) { content.append(Self.attachmentBlock(att)) }
         }
         content += Self.contentBlocks(for: userMessage)
         needsHistoryReplay = false
@@ -181,14 +212,27 @@ final class ChatModel: ObservableObject {
         if let quote = m.quote, !quote.isEmpty {
             blocks.append(["type": "text", "text": "Markierter Text:\n<markierter_text>\n\(quote)\n</markierter_text>"])
         }
-        for img in m.images { blocks.append(imageBlock(img)) }
-        let text = m.text.isEmpty ? (m.images.isEmpty ? "Bitte erkläre den markierten Text." : "Was siehst du auf diesem Bildschirmfoto?") : m.text
+        for att in m.images { blocks.append(attachmentBlock(att)) }
+        let defaultText: String
+        if m.images.isEmpty { defaultText = "Bitte erkläre den markierten Text." }
+        else if m.images.allSatisfy({ $0.kind == .image }) { defaultText = "Was siehst du auf diesem Bild?" }
+        else { defaultText = "Bitte sieh dir den Anhang an und fasse ihn kurz zusammen." }
+        let text = m.text.isEmpty ? defaultText : m.text
         blocks.append(["type": "text", "text": text])
         return blocks
     }
 
-    static func imageBlock(_ img: ImageAttachment) -> [String: Any] {
-        ["type": "image", "source": ["type": "base64", "media_type": img.mediaType, "data": img.data.base64EncodedString()]]
+    static func attachmentBlock(_ att: ImageAttachment) -> [String: Any] {
+        switch att.kind {
+        case .image:
+            return ["type": "image", "source": ["type": "base64", "media_type": att.mediaType, "data": att.data.base64EncodedString()]]
+        case .pdf:
+            return ["type": "document", "title": att.name ?? "Dokument.pdf",
+                    "source": ["type": "base64", "media_type": "application/pdf", "data": att.data.base64EncodedString()]]
+        case .text:
+            let body = String(decoding: att.data, as: UTF8.self)
+            return ["type": "text", "text": "Datei „\(att.name ?? "Text")“:\n<datei>\n\(body)\n</datei>"]
+        }
     }
 
     /// Bisheriger Verlauf als Text, wenn ein neuer Prozess den Faden aufnehmen muss.
@@ -199,7 +243,7 @@ final class ChatModel: ObservableObject {
             case .user:
                 s += "\n[Nutzer]"
                 if let q = m.quote { s += "\nMarkierter Text: \(q)" }
-                if !m.images.isEmpty { s += "\n(\(m.images.count) Bildschirmfoto(s), unten angehängt)" }
+                if !m.images.isEmpty { s += "\n(\(m.images.count) Anhang/Anhänge, unten angehängt)" }
                 s += "\n\(m.text)\n"
             case .assistant: s += "\n[Assistent]\n\(m.text)\n"
             case .error: break

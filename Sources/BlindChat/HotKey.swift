@@ -148,7 +148,7 @@ enum ShortcutConflicts {
 
 /// Alle Aktionen mit Tastenkürzel. Jedes Kürzel ist in den Einstellungen änderbar.
 enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
-    case openChat, newChat, dictate, captureScreen, captureRegion, closeChat, settings
+    case openChat, newChat, dictate, captureScreen, captureRegion, copyAndReturn, closeChat, settings
 
     var id: String { rawValue }
 
@@ -159,6 +159,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
         case .dictate: "Diktieren"
         case .captureScreen: "Bildschirm aufnehmen"
         case .captureRegion: "Bereich aufnehmen"
+        case .copyAndReturn: "Antwort kopieren und zurück"
         case .closeChat: "Chat schließen"
         case .settings: "Einstellungen"
         }
@@ -174,6 +175,7 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
         case .dictate: Shortcut(keyCode: UInt32(kVK_ANSI_S), carbonModifiers: UInt32(optionKey))
         case .captureScreen: Shortcut(keyCode: UInt32(kVK_ANSI_B), carbonModifiers: UInt32(cmdKey))
         case .captureRegion: Shortcut(keyCode: UInt32(kVK_ANSI_R), carbonModifiers: UInt32(cmdKey))
+        case .copyAndReturn: Shortcut(keyCode: UInt32(kVK_Return), carbonModifiers: UInt32(cmdKey))
         case .closeChat: Shortcut(keyCode: UInt32(kVK_Escape), carbonModifiers: 0)
         case .settings: Shortcut(keyCode: UInt32(kVK_ANSI_Comma), carbonModifiers: UInt32(cmdKey))
         }

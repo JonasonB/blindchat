@@ -7,6 +7,9 @@ Ein schneller Inkognito-Chat in der Menüleiste von macOS. Hinter dem Chat läuf
 - **⌘B** fotografiert den ganzen Bildschirm, **⌘R** einen Bereich. Das Chatfenster ist dabei nicht im Bild.
 - **Diktieren** mit dem Mikrofon-Knopf neben Senden oder **⌥S**. Die Spracherkennung läuft nur auf dem Mac.
 - **Esc** oder ein Klick neben das Fenster schließt es, der Chat bleibt bis zum Beenden. **⌘N** verwirft alles.
+- **Anhänge:** Bilder, PDFs und Textdateien per ⌘V, ins Fenster ziehen oder aufs Menüleisten-Symbol ziehen.
+- **Anheften:** Die Stecknadel hält das Fenster offen, auch wenn du daneben klickst.
+- **Kopieren und zurück:** ⌘↩︎ kopiert die letzte Antwort und holt die App nach vorn, aus der du kamst.
 - Alle Tastenkürzel stehen in den Einstellungen und lassen sich dort ändern.
 - **Internetzugriff** auf Wunsch: Claude sucht im Web und liest Seiten, mit Quellen als Links. Standardmäßig aus.
 - Unter jeder Antwort kopiert ein Knopf die Antwort in die Zwischenablage.
@@ -14,7 +17,7 @@ Ein schneller Inkognito-Chat in der Menüleiste von macOS. Hinter dem Chat läuf
 
 ## Voraussetzungen
 
-- macOS 14 (Sonoma) oder neuer, die Live Activity ab macOS 27.3
+- macOS 14 (Sonoma) oder neuer, auf Macs mit Apple-Chip und mit Intel-Prozessor (Universal-App). Die Live Activity gibt es ab macOS 27.3, also nur auf Apple-Chip-Macs.
 - Ein eigenes Claude-Konto und Claude Code, installiert und angemeldet:
 
 ```bash
@@ -111,9 +114,26 @@ Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeld
 | Senden | ↩︎ oder Pfeil-Knopf |
 | Neue Zeile | ⇧↩︎ oder ⌥↩︎ |
 | Antwort kopieren | Kopier-Symbol unter der Antwort |
+| Antwort kopieren und zurück zur vorherigen App | ⌘↩︎ oder Pfeil-zurück unter der Antwort |
+| Anhang hinzufügen | ⌘V, Datei ins Fenster oder aufs Menüleisten-Symbol ziehen |
+| Fenster anheften/lösen | Stecknadel oben |
 | Letzte Frage bearbeiten | ↑ im leeren Eingabefeld, dann ändern und ↩︎ (✕ bricht ab) |
 | Antwort neu generieren | Pfeil-Kreis unter der letzten Antwort |
 | Antwort abbrechen | Stopp-Knopf |
+
+**Anhänge:** Bilder (werden auf 1568 px verkleinert), PDFs bis 20 MB und Textdateien bis 300 KB (Quelltext, Markdown, CSV, JSON …). Drei Wege:
+
+- **⌘V** im Chat: Dateien aus dem Finder oder Bilder aus der Zwischenablage werden Anhang. Reiner Text wird wie gewohnt eingefügt.
+- **Ins Fenster ziehen:** besonders praktisch bei angeheftetem Fenster.
+- **Aufs Menüleisten-Symbol ziehen:** Beim Loslassen öffnet sich der Chat mit dem Anhang. Markierten Text aufs Symbol gezogen wird zum Zitat.
+
+Kopierst du eine Datei mit ⌘C und öffnest den Chat innerhalb von 8 Sekunden, wird sie ebenfalls angehängt (wie beim Zitat). Anhänge liegen nur im Arbeitsspeicher; BlindChat liest die Dateien, kopiert oder speichert sie nicht. Ordner und Programme lassen sich nicht anhängen.
+
+**Anheften:** Mit der Stecknadel oben bleibt das Fenster offen und vorne, auch wenn du in eine andere App klickst. Du kannst es dann frei verschieben, es bleibt an seinem Platz. Esc schließt es trotzdem. Die Fenstergröße merkt sich BlindChat immer.
+
+**Kopieren und zurück:** ⌘↩︎ (oder der Pfeil zurück unter einer Antwort) kopiert die Antwort, schließt den Chat und holt die App nach vorn, aus der du ihn geöffnet hast. Dort fügst du mit ⌘V ein. Automatisch einfügen ginge nur mit der Bedienungshilfen-Berechtigung, die BlindChat bewusst nicht nutzt.
+
+**Tabellen** in Antworten werden als Tabelle dargestellt; breite Tabellen scrollen seitlich.
 
 **Bearbeiten und neu generieren:** ↑ im leeren Eingabefeld holt deine letzte Nachricht samt Zitat und Bildern zurück. Beim Senden ersetzt sie die alte Frage und deren Antwort. „Neu generieren“ stellt die letzte Frage noch einmal. Claude Code startet dafür neu und bekommt den Verlauf bis davor, die alte Antwort kennt es danach nicht mehr.
 
@@ -228,6 +248,7 @@ Sources/BlindChat/
   ClaudeSession.swift    Claude-Code-Prozess, stream-json ein/aus
   ClaudeCLI.swift        claude finden, Anmeldestatus, saubere Umgebung
   ChatView.swift         SwiftUI-Oberfläche
+  Attachments.swift      Bilder, PDFs, Textdateien aus Dateien, Zwischenablage, Drag & Drop
   Updater.swift          Update-Suche und Selbst-Update über GitHub-Releases
   LiveActivity.swift     Live Activity in der Menüleiste (nur Status)
   MarkdownView.swift     Markdown-Darstellung

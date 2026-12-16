@@ -49,3 +49,34 @@ final class ChatPanel: NSPanel {
         setFrameOrigin(NSPoint(x: x.rounded(), y: max(vf.minY, min(y, vf.maxY - size.height)).rounded()))
     }
 }
+
+/// Hosting-View, die Dateien, Bilder und Text annimmt – über denselben Weg wie ⌘V.
+final class DropHostingView<Content: View>: NSHostingView<Content> {
+    var onDragChanged: ((Bool) -> Void)?
+    var onDrop: ((NSPasteboard) -> Bool)?
+    var accepts: ((NSPasteboard) -> Bool)?
+
+    required init(rootView: Content) {
+        super.init(rootView: rootView)
+        registerForDraggedTypes(Attachments.dragTypes + [.string])
+    }
+
+    @MainActor required dynamic init?(coder: NSCoder) { fatalError() }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        guard accepts?(sender.draggingPasteboard) == true else { return [] }
+        onDragChanged?(true)
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        accepts?(sender.draggingPasteboard) == true ? .copy : []
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) { onDragChanged?(false) }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        onDragChanged?(false)
+        return onDrop?(sender.draggingPasteboard) ?? false
+    }
+}

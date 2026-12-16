@@ -14,6 +14,8 @@ struct MarkdownView: View {
         case quote(String)
         case code(String, lang: String)
         case rule
+        /// Kopfzeile, Ausrichtung je Spalte, Zeilen.
+        case table([String], [HorizontalAlignment], [[String]])
     }
 
     var body: some View {
@@ -61,6 +63,8 @@ struct MarkdownView: View {
             CodeBlockView(code: code, lang: lang)
         case .rule:
             Divider()
+        case .table(let header, let align, let rows):
+            TableBlockView(header: header, align: align, rows: rows)
         }
     }
 
@@ -115,6 +119,27 @@ struct MarkdownView: View {
             }
             if line.isEmpty { flush(); i += 1; continue }
 
+            // Tabelle: Kopfzeile mit | und darunter eine Trennzeile wie |---|:--:|
+            if line.contains("|"), i + 1 < lines.count, let align = Self.separatorAlignment(lines[i + 1]) {
+                let header = Self.cells(line)
+                if header.count == align.count || header.count > 1 {
+                    flush()
+                    var rows: [[String]] = []
+                    i += 2
+                    while i < lines.count {
+                        let l = lines[i].trimmingCharacters(in: .whitespaces)
+                        guard l.contains("|"), !l.isEmpty else { break }
+                        var cells = Self.cells(l)
+                        if cells.count < header.count { cells += Array(repeating: "", count: header.count - cells.count) }
+                        rows.append(Array(cells.prefix(header.count)))
+                        i += 1
+                    }
+                    let a = (0..<header.count).map { $0 < align.count ? align[$0] : .leading }
+                    blocks.append(.table(header, a, rows))
+                    continue
+                }
+            }
+
             if let m = line.firstMatch(of: /^(#{1,6})\s+(.*)$/) {
                 flush(); blocks.append(.heading(m.1.count, String(m.2)))
             } else if line == "---" || line == "***" || line == "___" {
@@ -141,6 +166,64 @@ struct MarkdownView: View {
         }
         flush()
         return blocks
+    }
+
+    /// Zellen einer Tabellenzeile (äußere | optional, \| bleibt als Zeichen erhalten).
+    static func cells(_ line: String) -> [String] {
+        var l = line.trimmingCharacters(in: .whitespaces)
+        if l.hasPrefix("|") { l.removeFirst() }
+        if l.hasSuffix("|") && !l.hasSuffix("\\|") { l.removeLast() }
+        let placeholder = "\u{1}"
+        return l.replacingOccurrences(of: "\\|", with: placeholder)
+            .split(separator: "|", omittingEmptySubsequences: false)
+            .map { $0.replacingOccurrences(of: placeholder, with: "|").trimmingCharacters(in: .whitespaces) }
+    }
+
+    /// Ausrichtung aus einer Trennzeile wie `|:---|:--:|--:|`, sonst nil.
+    static func separatorAlignment(_ line: String) -> [HorizontalAlignment]? {
+        let parts = cells(line)
+        guard !parts.isEmpty, line.contains("-") else { return nil }
+        var result: [HorizontalAlignment] = []
+        for p in parts {
+            guard p.range(of: #"^:?-{1,}:?$"#, options: .regularExpression) != nil else { return nil }
+            result.append(p.hasPrefix(":") && p.hasSuffix(":") ? .center : p.hasSuffix(":") ? .trailing : .leading)
+        }
+        return result
+    }
+}
+
+/// Einfarbige Tabelle; breite Tabellen scrollen seitlich.
+struct TableBlockView: View {
+    let header: [String]
+    let align: [HorizontalAlignment]
+    let rows: [[String]]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
+                GridRow {
+                    ForEach(header.indices, id: \.self) { c in
+                        MarkdownView.inline(header[c]).bold()
+                            .gridColumnAlignment(align[c])
+                    }
+                }
+                Divider().gridCellUnsizedAxes(.horizontal)
+                ForEach(rows.indices, id: \.self) { r in
+                    GridRow {
+                        ForEach(rows[r].indices, id: \.self) { c in
+                            MarkdownView.inline(rows[r][c])
+                                .frame(maxWidth: 260, alignment: Alignment(horizontal: align[c], vertical: .top))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    if r < rows.count - 1 {
+                        Divider().opacity(0.5).gridCellUnsizedAxes(.horizontal)
+                    }
+                }
+            }
+            .padding(10)
+        }
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
     }
 }
 
