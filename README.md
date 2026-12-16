@@ -72,6 +72,7 @@ Unter *Einstellungen → Internet* schaltest du **Internetzugriff** ein. Standar
 
 blindchat sucht beim Start und einmal täglich auf GitHub nach einer neueren Version. Gibt es eine, zeigt das Zahnrad im Chat einen grauen Punkt, und in den Einstellungen steht oben **Update** mit *Jetzt aktualisieren*.
 
+- Startet macOS blindchat aus einem geschützten Zwischenordner (passiert, wenn die App direkt aus „Downloads“ geöffnet wurde), ersetzt das Update die App an ihrem echten Ort. Bis Version 1.7 brach das Update dort mit „Kein Schreibrecht“ ab: dann blindchat beenden, in den Ordner *Programme* ziehen und neu starten.
 - blindchat lädt `BlindChat.zip` aus dem neuesten Release und vergleicht die SHA-256-Prüfsumme mit der von GitHub.
 - Danach prüft die App Signatur, Bundle-ID und Version, ersetzt sich selbst und startet neu. Der laufende Chat geht dabei verloren.
 - Dabei fragt die App nur `api.github.com` an und lädt von `github.com`. Aus dem Chat wird nichts übertragen. Die Verbindung ist flüchtig, ohne Cache auf der Festplatte.

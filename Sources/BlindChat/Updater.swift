@@ -110,7 +110,9 @@ final class Updater: ObservableObject {
 
     func install() async {
         guard let release = available else { return }
-        let target = Bundle.main.bundleURL
+        // Startet macOS die App aus einem Schutzordner (App Translocation, z. B. direkt aus
+        // „Downloads“ geöffnet), wird die App an ihrem echten Ort ersetzt.
+        let target = Self.originalLocation(of: Bundle.main.bundleURL)
         let parent = target.deletingLastPathComponent()
         guard FileManager.default.isWritableFile(atPath: parent.path) else {
             state = .failed("Kein Schreibrecht für \(parent.path). Lade das Update von GitHub und ersetze die App von Hand.")
@@ -158,6 +160,17 @@ final class Updater: ObservableObject {
         p.standardError = FileHandle.nullDevice
         try p.run(); p.waitUntilExit()
         guard p.terminationStatus == 0 else { throw UpdateError.message("Die Signatur der heruntergeladenen App ist ungültig.") }
+    }
+
+    /// Echter Ort der App, falls macOS sie aus einem schreibgeschützten Zwischenordner startet.
+    static func originalLocation(of url: URL) -> URL {
+        guard url.path.contains("/AppTranslocation/"),
+              let lib = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_NOW),
+              let sym = dlsym(lib, "SecTranslocateCreateOriginalPathForURL") else { return url }
+        typealias Original = @convention(c) (CFURL, UnsafeMutablePointer<Unmanaged<CFError>?>?) -> Unmanaged<CFURL>?
+        let original = unsafeBitCast(sym, to: Original.self)
+        guard let result = original(url as CFURL, nil)?.takeRetainedValue() else { return url }
+        return result as URL
     }
 
     /// Ein kleines Skript wartet, bis BlindChat beendet ist, tauscht die App aus und startet sie neu.
