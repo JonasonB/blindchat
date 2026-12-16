@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Text im Eingabefeld beim Start des Diktats; Erkanntes wird angehängt.
     private var dictationBase = ""
     private var dictationObserver: AnyCancellable?
+    private let permissions = PermissionWatcher()
     private var busyObserver: AnyCancellable?
     private var resetObserver: AnyCancellable?
     /// Antwort kam, während der Chat zu war: Haken im Symbol, bis der Chat geöffnet wird.
@@ -63,6 +64,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setup.onShortcutChange = { [weak self] s in self?.registerHotKey(s) }
         registerHotKey(setup.shortcut)
         updater.startAutomaticChecks()
+        // Nach einer Freigabe in den Systemeinstellungen sauber neu starten.
+        permissions.canRelaunch = { [weak self] in
+            guard let self else { return false }
+            return !self.model.isBusy && !self.dictation.isRecording
+        }
+        permissions.start()
+        dictation.onNeedsRelaunch = { AppRelaunch.relaunch() }
+        if UserDefaults.standard.bool(forKey: AppRelaunch.reopenKey) {
+            UserDefaults.standard.removeObject(forKey: AppRelaunch.reopenKey)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.showPanel() }
+        }
         dictation.onText = { [weak self] text in
             guard let self, self.dictation.isRecording else { return }
             self.model.draft = self.dictationBase + text
@@ -120,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(.separator())
             menu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
             menu.addItem(.separator())
-            menu.addItem(withTitle: "BlindChat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            menu.addItem(withTitle: "blindchat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             statusItem.menu = menu
             statusItem.button?.performClick(nil)
             statusItem.menu = nil
@@ -139,7 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
-        appMenu.addItem(withTitle: "BlindChat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "blindchat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem(); main.addItem(editItem)
@@ -426,7 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let height = min(760, visible.height - 80)
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: height),
                              styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-            w.title = "BlindChat"
+            w.title = "blindchat"
             w.isReleasedWhenClosed = false
             let host = NSHostingController(rootView: SettingsView(setup: setup, updater: updater))
             host.sizingOptions = []
@@ -472,6 +484,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let w = statusItem.button?.window
                 let sel = NSSelectorFromString("performDragOperation:")
                 return "delegateIsSelf=\(w?.delegate === self) responds=\(self.responds(to: sel)) hosting=\(panel.contentView?.registeredDraggedTypes.count ?? 0)"
+            case "relaunch": AppRelaunch.relaunch(); return "ok"
             case "pin": model.pinned = arg == "on"; return "pinned=\(model.pinned)"
             case "front": return "front=\(NSWorkspace.shared.frontmostApplication?.localizedName ?? "-") return=\(model.returnAppName ?? "-") visible=\(panel.isVisible) pinned=\(model.pinned) size=\(panel.frame.size)"
             case "login":

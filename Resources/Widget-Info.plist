@@ -3,12 +3,12 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key><string>BlindChatWidgets</string>
-    <key>CFBundleDisplayName</key><string>BlindChat</string>
+    <key>CFBundleDisplayName</key><string>blindchat</string>
     <key>CFBundleIdentifier</key><string>local.blindchat.app.widgets</string>
     <key>CFBundleExecutable</key><string>BlindChatWidgets</string>
     <key>CFBundlePackageType</key><string>XPC!</string>
-    <key>CFBundleShortVersionString</key><string>1.6</string>
-    <key>CFBundleVersion</key><string>7</string>
+    <key>CFBundleShortVersionString</key><string>1.7</string>
+    <key>CFBundleVersion</key><string>8</string>
     <key>LSMinimumSystemVersion</key><string>27.3</string>
     <key>NSExtension</key>
     <dict>

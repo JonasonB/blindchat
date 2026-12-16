@@ -1,15 +1,27 @@
 import AVFoundation
 import Speech
 
-/// Diktat über die Spracherkennung von macOS – ausschließlich auf dem Gerät
-/// (`requiresOnDeviceRecognition`), damit kein Ton den Mac verlässt.
+/// Diktat über die Spracherkennung von macOS. Standard: nur auf dem Gerät
+/// (`requiresOnDeviceRecognition`), damit kein Ton den Mac verlässt. Kann der Mac nicht
+/// offline erkennen (oft bei Intel-Macs), lässt sich in den Einstellungen Apples
+/// Server-Erkennung erlauben.
 @MainActor
 final class Dictation: ObservableObject {
     @Published private(set) var isRecording = false
     @Published var error: String?
+    /// Der laufende Durchgang nutzt Apples Server (nur mit Erlaubnis).
+    @Published private(set) var usesServer = false
 
     /// Erkannter Text bis jetzt (wird laufend aktualisiert).
     var onText: ((String) -> Void)?
+    /// Zugriff wurde gerade erst erteilt, aber das Mikrofon startet nicht: App neu starten.
+    var onNeedsRelaunch: (() -> Void)?
+
+    /// Erlaubt Apples Server-Erkennung, wenn der Mac nicht offline erkennen kann. Standard: aus.
+    static var allowServer: Bool {
+        get { UserDefaults.standard.bool(forKey: "dictationServer") }
+        set { UserDefaults.standard.set(newValue, forKey: "dictationServer") }
+    }
 
     private let engine = AVAudioEngine()
     #if DEBUG
@@ -22,37 +34,51 @@ final class Dictation: ObservableObject {
     /// Text aus früheren Abschnitten: Nach einer Sprechpause beginnt die Erkennung von vorn.
     private var committed = ""
     private var lastPartial = ""
+    private var gotText = false
+    private var stoppedByUser = false
+    private var triedServerFallback = false
 
     func start() async {
         guard !isRecording else { return }
         error = nil
+        triedServerFallback = false
+        let wasUndetermined = Self.micStatus == .notDetermined || Self.speechStatus == .notDetermined
         guard await Self.requestAccess() else {
-            error = "Diktat braucht Zugriff auf Mikrofon und Spracherkennung (Systemeinstellungen → Datenschutz & Sicherheit)."
+            error = "Diktat braucht Zugriff auf Mikrofon und Spracherkennung (Einstellungen → Berechtigungen)."
             return
         }
         let recognizer = SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "de-DE"))
         guard let recognizer, recognizer.isAvailable else {
-            error = "Spracherkennung ist gerade nicht verfügbar."
+            error = "Spracherkennung ist gerade nicht verfügbar. Ist das Diktat unter Systemeinstellungen → Tastatur eingeschaltet?"
             return
         }
-        guard recognizer.supportsOnDeviceRecognition else {
-            error = "Für \(recognizer.locale.identifier) gibt es auf diesem Mac keine Offline-Spracherkennung. Aktiviere das Diktat unter Systemeinstellungen → Tastatur, damit macOS sie lädt."
+        let onDevice = recognizer.supportsOnDeviceRecognition
+        guard onDevice || Self.allowServer else {
+            error = "Dieser Mac kann \(Self.languageName(recognizer.locale)) nicht offline erkennen. Du kannst in den Einstellungen unter „Diktat“ die Erkennung über Apple erlauben."
             return
         }
+        begin(with: recognizer, onDevice: onDevice, justGranted: wasUndetermined)
+    }
 
+    private func begin(with recognizer: SFSpeechRecognizer, onDevice: Bool, justGranted: Bool) {
         let request = SFSpeechAudioBufferRecognitionRequest()
-        request.requiresOnDeviceRecognition = true
+        request.requiresOnDeviceRecognition = onDevice
         request.shouldReportPartialResults = true
         request.addsPunctuation = true
         self.request = request
+        usesServer = !onDevice
 
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        guard format.channelCount > 0 else { error = "Kein Mikrofon gefunden."; return }
+        guard format.channelCount > 0, format.sampleRate > 0 else {
+            // Direkt nach dem Erteilen liefert das Mikrofon oft noch kein Format, bis die App neu startet.
+            if justGranted { onNeedsRelaunch?() } else { error = "Kein Mikrofon gefunden." }
+            return
+        }
         input.removeTap(onBus: 0)
         #if DEBUG
         Self.debugBuffers = 0; Self.debugPeak = 0
-        debugInfo = "locale=\(recognizer.locale.identifier) format=\(format)"
+        debugInfo = "locale=\(recognizer.locale.identifier) onDevice=\(onDevice) format=\(format)"
         #endif
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             #if DEBUG
@@ -68,12 +94,14 @@ final class Dictation: ObservableObject {
             try engine.start()
         } catch {
             input.removeTap(onBus: 0)
-            self.error = "Mikrofon konnte nicht gestartet werden."
+            if justGranted { onNeedsRelaunch?() } else { self.error = "Mikrofon konnte nicht gestartet werden." }
             return
         }
         isRecording = true
         committed = ""
         lastPartial = ""
+        gotText = false
+        stoppedByUser = false
 
         task = recognizer.recognitionTask(with: request) { [weak self] result, err in
             Task { @MainActor in
@@ -82,9 +110,29 @@ final class Dictation: ObservableObject {
                 if let err { self.debugInfo += " err=\(err)" }
                 #endif
                 if let result { self.receive(result.bestTranscription.formattedString) }
-                if err != nil || result?.isFinal == true { self.stop() }
+                if let err {
+                    self.handle(err, recognizer: recognizer, onDevice: onDevice)
+                } else if result?.isFinal == true {
+                    self.finish()
+                }
             }
         }
+    }
+
+    /// Fehler der Erkennung: verständlich melden, bei Offline-Problemen ggf. auf Apple umschalten.
+    private func handle(_ err: Error, recognizer: SFSpeechRecognizer, onDevice: Bool) {
+        let userStopped = stoppedByUser
+        finish()
+        if userStopped && gotText { return }
+        let ns = err as NSError
+        // Abbruch durch uns selbst (Stopp-Knopf, Senden) ist kein Fehler.
+        if userStopped && (ns.code == 216 || ns.code == 301 || ns.code == 1110 || ns.code == 203) { return }
+        if onDevice, !gotText, Self.allowServer, !triedServerFallback, Self.isOfflineProblem(ns) {
+            triedServerFallback = true
+            begin(with: recognizer, onDevice: false, justGranted: false)
+            return
+        }
+        error = Self.describe(ns, locale: recognizer.locale)
     }
 
     /// Fügt Teilergebnisse zusammen. Beginnt die Erkennung nach einer Pause neu,
@@ -92,6 +140,7 @@ final class Dictation: ObservableObject {
     private func receive(_ text: String) {
         guard isRecording else { return }
         let t = text.trimmingCharacters(in: .whitespaces)
+        if !t.isEmpty { gotText = true }
         if !lastPartial.isEmpty && !t.isEmpty && Self.isRestart(previous: lastPartial, current: t) {
             committed += (committed.isEmpty ? "" : " ") + lastPartial
         }
@@ -106,9 +155,17 @@ final class Dictation: ObservableObject {
         return firstPrev != firstCur && current.count < previous.count + 2
     }
 
+    /// Vom Nutzer beendet (Knopf, Kürzel, Senden, Fenster zu).
     func stop() {
         guard isRecording else { return }
+        stoppedByUser = true
+        finish()
+    }
+
+    private func finish() {
+        guard isRecording else { return }
         isRecording = false
+        usesServer = false
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)
         request?.endAudio()
@@ -116,6 +173,37 @@ final class Dictation: ObservableObject {
         task?.finish()
         task = nil
     }
+
+    // MARK: - Fehlertexte
+
+    static func isOfflineProblem(_ e: NSError) -> Bool {
+        let m = e.localizedDescription.lowercased()
+        return e.domain == "kLSRErrorDomain" || m.contains("on-device") || m.contains("asset") || m.contains("local")
+    }
+
+    static func describe(_ e: NSError, locale: Locale) -> String {
+        let m = e.localizedDescription
+        let lower = m.lowercased()
+        if lower.contains("siri") || lower.contains("dictation") && lower.contains("disabled") || (e.domain == "kLSRErrorDomain" && e.code == 201) {
+            return "Diktat ist in macOS ausgeschaltet. Schalte es unter Systemeinstellungen → Tastatur → Diktat ein und versuch es noch einmal."
+        }
+        if e.code == 1110 || e.code == 203 || lower.contains("no speech") {
+            return "Nichts gehört. Sprich nach dem Klick aufs Mikrofon direkt los."
+        }
+        if isOfflineProblem(e) {
+            return "Die Offline-Erkennung für \(languageName(locale)) fehlt oder ist noch nicht geladen. Schalte das Diktat unter Systemeinstellungen → Tastatur ein, dann lädt macOS sie – oder erlaube in den Einstellungen die Erkennung über Apple."
+        }
+        if e.code == 1101 || e.code == 1107 || e.code == 1700 || lower.contains("network") || lower.contains("connection") {
+            return "Apples Spracherkennung ist gerade nicht erreichbar (\(m))."
+        }
+        return "Diktat abgebrochen: \(m) (\(e.domain) \(e.code))"
+    }
+
+    static func languageName(_ locale: Locale) -> String {
+        Locale.current.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
+    }
+
+    // MARK: - Berechtigungen
 
     static func requestAccess() async -> Bool {
         let speech: Bool = await withCheckedContinuation { c in
@@ -125,6 +213,14 @@ final class Dictation: ObservableObject {
         return await AVCaptureDevice.requestAccess(for: .audio)
     }
 
-    static var micAllowed: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
-    static var speechAllowed: Bool { SFSpeechRecognizer.authorizationStatus() == .authorized }
+    static var micStatus: AVAuthorizationStatus { AVCaptureDevice.authorizationStatus(for: .audio) }
+    static var speechStatus: SFSpeechRecognizerAuthorizationStatus { SFSpeechRecognizer.authorizationStatus() }
+    static var micAllowed: Bool { micStatus == .authorized }
+    static var speechAllowed: Bool { speechStatus == .authorized }
+
+    /// Kann dieser Mac die aktuelle Sprache offline erkennen?
+    static var offlineAvailable: Bool {
+        (SFSpeechRecognizer(locale: Locale.current) ?? SFSpeechRecognizer(locale: Locale(identifier: "de-DE")))?
+            .supportsOnDeviceRecognition ?? false
+    }
 }

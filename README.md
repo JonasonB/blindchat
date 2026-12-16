@@ -1,4 +1,4 @@
-# BlindChat
+# blindchat
 
 Ein schneller Inkognito-Chat in der Menüleiste von macOS. Hinter dem Chat läuft dein lokal installiertes **Claude Code** mit deiner eigenen Anmeldung. Verlauf und Bilder liegen nur im Arbeitsspeicher.
 
@@ -30,13 +30,13 @@ claude auth login
 
 Die App hat keinen eigenen Login und liest oder speichert keine Tokens. Ist Claude Code nicht installiert oder nicht angemeldet, zeigt sie beim Start eine Anleitung. Mit **Anmelden** startet sie den offiziellen `claude auth login` und öffnet dafür deinen Browser.
 
-BlindChat nutzt immer das Claude Code und den Login der Person, die die App startet. Jede Nutzerin und jeder Nutzer chattet also mit dem eigenen Konto und Kontingent.
+blindchat nutzt immer das Claude Code und den Login der Person, die die App startet. Jede Nutzerin und jeder Nutzer chattet also mit dem eigenen Konto und Kontingent.
 
 `claude` wird auch gefunden, wenn die App nicht den PATH deiner Shell erbt. Die App fragt dazu deine Login-Shell (`$SHELL -l -i -c 'command -v claude'`) und prüft die üblichen Orte (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.claude/local` …). Liegt deine Installation woanders, wähle sie unter *Einstellungen → Claude Code → Installation → Wählen …*. Mit *Automatisch* sucht die App wieder selbst.
 
 ### Modell wählen
 
-Unter *Einstellungen → Modell* wählst du, mit welchem Modell der Chat läuft: **Standard** (was Claude Code ohne eigene Einstellung nimmt), **Opus**, **Sonnet**, **Haiku**, **Fable** oder unter *Eigenes …* einen vollen Modellnamen. BlindChat übergibt die Wahl als `claude --model`. Deine eigene `settings.json` lädt der Chat absichtlich nicht, darum gilt ein dort eingestelltes Modell hier nicht.
+Unter *Einstellungen → Modell* wählst du, mit welchem Modell der Chat läuft: **Standard** (was Claude Code ohne eigene Einstellung nimmt), **Opus**, **Sonnet**, **Haiku**, **Fable** oder unter *Eigenes …* einen vollen Modellnamen. blindchat übergibt die Wahl als `claude --model`. Deine eigene `settings.json` lädt der Chat absichtlich nicht, darum gilt ein dort eingestelltes Modell hier nicht.
 
 - Ein Wechsel gilt ab der nächsten Nachricht. Der bisherige Verlauf wird an das neue Modell mitgeschickt.
 - Welche Modelle gehen, hängt von deinem Claude-Konto ab. Kennt Claude Code das Modell nicht oder fehlt der Zugang, erscheint die Meldung im Chat.
@@ -46,13 +46,16 @@ Unter *Einstellungen → Modell* wählst du, mit welchem Modell der Chat läuft:
 ### Fertige App herunterladen
 
 1. Unter [Releases](https://github.com/JonasonB/blindchat/releases/latest) `BlindChat.zip` laden und entpacken.
-2. `BlindChat.app` in den Ordner *Programme* ziehen.
-3. Die App ist nicht von Apple beglaubigt (notarisiert). Beim ersten Start deshalb **Rechtsklick → Öffnen → Öffnen**. Klappt das nicht: *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen*.
+2. `blindchat.app` in den Ordner *Programme* ziehen.
+3. Die App ist nicht von Apple beglaubigt (notarisiert). macOS meldet deshalb beim ersten Start „blindchat“ nicht geöffnet. Klick dort auf **Fertig**, nicht auf „In den Papierkorb legen“.
+4. *Systemeinstellungen → Datenschutz & Sicherheit* öffnen, nach unten zu **Sicherheit** scrollen und bei „blindchat“ wurde blockiert auf **Trotzdem öffnen** klicken. Mit Passwort oder Touch ID bestätigen und im nächsten Dialog noch einmal **Trotzdem öffnen** wählen. Der Knopf erscheint nur etwa eine Stunde nach dem Startversuch.
+
+Das ist nur einmal nötig, spätere Updates aus der App heraus lösen die Sperre nicht mehr aus. „Rechtsklick → Öffnen“ reicht ab macOS 15 nicht mehr.
 
 Alternativ entfernst du die Download-Markierung im Terminal:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/BlindChat.app
+xattr -dr com.apple.quarantine /Applications/blindchat.app
 ```
 
 ### Internetzugriff
@@ -67,9 +70,9 @@ Unter *Einstellungen → Internet* schaltest du **Internetzugriff** ein. Standar
 
 ### Updates
 
-BlindChat sucht beim Start und einmal täglich auf GitHub nach einer neueren Version. Gibt es eine, zeigt das Zahnrad im Chat einen grauen Punkt, und in den Einstellungen steht oben **Update** mit *Jetzt aktualisieren*.
+blindchat sucht beim Start und einmal täglich auf GitHub nach einer neueren Version. Gibt es eine, zeigt das Zahnrad im Chat einen grauen Punkt, und in den Einstellungen steht oben **Update** mit *Jetzt aktualisieren*.
 
-- BlindChat lädt `BlindChat.zip` aus dem neuesten Release und vergleicht die SHA-256-Prüfsumme mit der von GitHub.
+- blindchat lädt `BlindChat.zip` aus dem neuesten Release und vergleicht die SHA-256-Prüfsumme mit der von GitHub.
 - Danach prüft die App Signatur, Bundle-ID und Version, ersetzt sich selbst und startet neu. Der laufende Chat geht dabei verloren.
 - Dabei fragt die App nur `api.github.com` an und lädt von `github.com`. Aus dem Chat wird nichts übertragen. Die Verbindung ist flüchtig, ohne Cache auf der Festplatte.
 - Ausschalten kannst du die Suche in *Einstellungen → Update → Automatisch suchen*.
@@ -89,16 +92,16 @@ cd blindchat && ./scripts/build-app.sh
 ```
 
 ```bash
-cp -R build/BlindChat.app /Applications/
+cp -R build/blindchat.app /Applications/
 ```
 
 ```bash
-open /Applications/BlindChat.app
+open /Applications/blindchat.app
 ```
 
 Das Skript signiert mit deinem ersten „Apple Development“-Zertifikat, wenn es eins findet, sonst ad hoc. Mit einem festen Zertifikat bleiben die Berechtigungen nach einem Neubau erhalten. Ein bestimmtes Zertifikat wählst du mit `SIGN_IDENTITY="…" ./scripts/build-app.sh`.
 
-Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeldeobjekte → „+“ → BlindChat*.
+Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeldeobjekte → „+“ → blindchat*.
 
 ## Bedienung
 
@@ -127,32 +130,36 @@ Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeld
 - **Ins Fenster ziehen:** besonders praktisch bei angeheftetem Fenster.
 - **Aufs Menüleisten-Symbol ziehen:** Beim Loslassen öffnet sich der Chat mit dem Anhang. Markierten Text aufs Symbol gezogen wird zum Zitat.
 
-Kopierst du eine Datei mit ⌘C und öffnest den Chat innerhalb von 8 Sekunden, wird sie ebenfalls angehängt (wie beim Zitat). Anhänge liegen nur im Arbeitsspeicher; BlindChat liest die Dateien, kopiert oder speichert sie nicht. Ordner und Programme lassen sich nicht anhängen.
+Kopierst du eine Datei mit ⌘C und öffnest den Chat innerhalb von 8 Sekunden, wird sie ebenfalls angehängt (wie beim Zitat). Anhänge liegen nur im Arbeitsspeicher; blindchat liest die Dateien, kopiert oder speichert sie nicht. Ordner und Programme lassen sich nicht anhängen.
 
-**Anheften:** Mit der Stecknadel oben bleibt das Fenster offen und vorne, auch wenn du in eine andere App klickst. Du kannst es dann frei verschieben, es bleibt an seinem Platz. Esc schließt es trotzdem. Die Fenstergröße merkt sich BlindChat immer.
+**Anheften:** Mit der Stecknadel oben bleibt das Fenster offen und vorne, auch wenn du in eine andere App klickst. Du kannst es dann frei verschieben, es bleibt an seinem Platz. Esc schließt es trotzdem. Die Fenstergröße merkt sich blindchat immer.
 
-**Kopieren und zurück:** ⌘↩︎ (oder der Pfeil zurück unter einer Antwort) kopiert die Antwort, schließt den Chat und holt die App nach vorn, aus der du ihn geöffnet hast. Dort fügst du mit ⌘V ein. Automatisch einfügen ginge nur mit der Bedienungshilfen-Berechtigung, die BlindChat bewusst nicht nutzt.
+**Kopieren und zurück:** ⌘↩︎ (oder der Pfeil zurück unter einer Antwort) kopiert die Antwort, schließt den Chat und holt die App nach vorn, aus der du ihn geöffnet hast. Dort fügst du mit ⌘V ein. Automatisch einfügen ginge nur mit der Bedienungshilfen-Berechtigung, die blindchat bewusst nicht nutzt.
 
 **Tabellen** in Antworten werden als Tabelle dargestellt; breite Tabellen scrollen seitlich.
 
 **Bearbeiten und neu generieren:** ↑ im leeren Eingabefeld holt deine letzte Nachricht samt Zitat und Bildern zurück. Beim Senden ersetzt sie die alte Frage und deren Antwort. „Neu generieren“ stellt die letzte Frage noch einmal. Claude Code startet dafür neu und bekommt den Verlauf bis davor, die alte Antwort kennt es danach nicht mehr.
 
-**Beim Anmelden starten:** *Einstellungen → Allgemein*. BlindChat trägt sich dafür selbst bei macOS ein (`SMAppService`), ohne Hilfsprogramm. Fragt macOS nach, erlaubst du es unter *Systemeinstellungen → Allgemein → Anmeldeobjekte*. Öffnest du BlindChat erneut, während es läuft (Finder, Spotlight), geht der Chat auf.
+**Beim Anmelden starten:** *Einstellungen → Allgemein*. blindchat trägt sich dafür selbst bei macOS ein (`SMAppService`), ohne Hilfsprogramm. Fragt macOS nach, erlaubst du es unter *Systemeinstellungen → Allgemein → Anmeldeobjekte*. Öffnest du blindchat erneut, während es läuft (Finder, Spotlight), geht der Chat auf.
 
 **Tastenkürzel ändern:** *Einstellungen → Tastenkürzel* listet alle Kürzel. Kürzel anklicken, neue Kombination drücken, nochmal klicken bricht ab. Der Pfeil daneben setzt auf den Standard zurück. Belegst du zwei Aktionen gleich, zeigt die App einen Hinweis. Ohne ⌘⌥⌃⇧ sind nur Esc und F-Tasten erlaubt, damit normales Tippen nicht blockiert wird. Nur „Chat öffnen“ gilt systemweit, alle anderen nur bei offenem Chat.
 
-**Diktieren:** Beim ersten Mal fragt macOS nach **Mikrofon** und **Spracherkennung**. Der Text erscheint live im Eingabefeld und wird an schon Geschriebenes angehängt. Beendet wird das Diktat mit demselben Kürzel, dem Knopf, beim Senden oder beim Schließen des Fensters. BlindChat nutzt ausschließlich die Offline-Spracherkennung von macOS (`requiresOnDeviceRecognition`), Ton und Text verlassen den Mac also nicht und werden nicht gespeichert. Fehlt die Offline-Erkennung für deine Sprache, aktiviere einmal das Diktat unter *Systemeinstellungen → Tastatur*, dann lädt macOS sie.
+**Diktieren:** Beim ersten Mal fragt macOS nach **Mikrofon** und **Spracherkennung**. Der Text erscheint live im Eingabefeld und wird an schon Geschriebenes angehängt. Beendet wird das Diktat mit demselben Kürzel, dem Knopf, beim Senden oder beim Schließen des Fensters. Standardmäßig nutzt blindchat nur die Offline-Spracherkennung von macOS (`requiresOnDeviceRecognition`). Ton und Text verlassen den Mac dann nicht und werden nicht gespeichert. Fehlt die Offline-Erkennung für deine Sprache, aktiviere einmal das Diktat unter *Systemeinstellungen → Tastatur*, dann lädt macOS sie.
 
-**Markierter Text:** Markiere Text in einer beliebigen App, dann Rechtsklick → **Dienste → In BlindChat fragen**. Der Chat öffnet sich, und der Text steht als Zitat über dem Eingabefeld. Er geht mit der nächsten Nachricht mit, mit ✕ entfernst du ihn vorher.
+Manche Macs, oft Intel-Macs, können gar nicht offline erkennen. Nur auf solchen Macs erscheint unter *Einstellungen → Diktat* der Schalter **Spracherkennung über Apple erlauben**, standardmäßig aus. Ist er an, geht der Ton zur Umwandlung an Apple, nicht an Anthropic, und nur dann, wenn der Mac nicht offline erkennen kann. Klappt das Diktat nicht, steht der Grund klein über dem Eingabefeld.
+
+Claude Code hat zwar eine eigene Sprachfunktion (`/voice`), die gibt es aber nur in der interaktiven Oberfläche im Terminal und nicht über die Kommandozeile, die blindchat nutzt.
+
+**Markierter Text:** Markiere Text in einer beliebigen App, dann Rechtsklick → **Dienste → In blindchat fragen**. Der Chat öffnet sich, und der Text steht als Zitat über dem Eingabefeld. Er geht mit der nächsten Nachricht mit, mit ✕ entfernst du ihn vorher.
 
 **In Apps ohne Dienste-Menü** wie Claude, VS Code, Slack und anderen Electron-Apps: Text mit **⌘C** kopieren und **innerhalb von 8 Sekunden** ⌥ Leertaste drücken oder aufs Symbol klicken. Dann erscheint der Text als Zitat. Dabei gilt:
 
-- BlindChat merkt sich nur, *wann* sich die Zwischenablage geändert hat, und liest den Inhalt erst beim Öffnen.
+- blindchat merkt sich nur, *wann* sich die Zwischenablage geändert hat, und liest den Inhalt erst beim Öffnen.
 - Ältere Inhalte liest die App nie, jede Kopie wird nur einmal übernommen.
 - Was Passwortmanager als geheim markieren (`org.nspasteboard.ConcealedType`/`TransientType`), übernimmt die App nicht.
 - Ausschalten kannst du das in *Einstellungen → Markierter Text*.
 
-Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste → Text → „In BlindChat fragen“*. Erscheint der Eintrag nicht im Dienste-Menü, starte BlindChat einmal aus `/Applications` und melde dich ab und wieder an. Dann kennt macOS den Dienst.
+Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste → Text → „In blindchat fragen“*. Erscheint der Eintrag nicht im Dienste-Menü, starte blindchat einmal aus `/Applications` und melde dich ab und wieder an. Dann kennt macOS den Dienst.
 
 **Konflikte beim systemweiten Kürzel:** Die App warnt in drei Fällen:
 
@@ -168,11 +175,11 @@ Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturku
 |---|---|---|
 | **Bildschirm- & Systemaudioaufnahme** | ⌘B / ⌘R über ScreenCaptureKit | Keine Bildschirmfotos |
 | **Mikrofon** | Diktieren | Kein Diktat |
-| **Spracherkennung** | Diktiertes in Text umwandeln, nur auf dem Mac | Kein Diktat |
+| **Spracherkennung** | Diktiertes in Text umwandeln, standardmäßig nur auf dem Mac | Kein Diktat |
 
-Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Ins Netz gehen nur der Claude-Code-Prozess (bei Internetzugriff auch für Suche und Seitenabruf) und die Update-Suche bei GitHub. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Nach dem Erteilen der Bildschirmaufnahme die App einmal neu starten.
+Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Ins Netz gehen nur der Claude-Code-Prozess (bei Internetzugriff auch für Suche und Seitenabruf) und die Update-Suche bei GitHub. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Erteilst du eine Berechtigung in den Systemeinstellungen, während blindchat läuft, beendet sich die App sauber, startet neu und öffnet den Chat wieder. Manche Rechte greifen erst nach einem Neustart. Der laufende Chat geht dabei verloren.
 
-Die App braucht **keine Bedienungshilfen-Berechtigung**. Markierten Text gibt dir die jeweilige App über das Dienste-Menü selbst, BlindChat liest keine anderen Apps aus. Die App läuft ohne App-Sandbox, weil sie `claude` starten muss.
+Die App braucht **keine Bedienungshilfen-Berechtigung**. Markierten Text gibt dir die jeweilige App über das Dienste-Menü selbst, blindchat liest keine anderen Apps aus. Die App läuft ohne App-Sandbox, weil sie `claude` starten muss.
 
 ## So funktioniert Inkognito
 
@@ -229,11 +236,11 @@ Ab macOS 27.3 erscheint neben dem Geist eine kleine Live Activity, nur mit Symbo
 | nichts | Chat offen und nichts in Arbeit, nach ⌘N oder Beenden |
 
 - macOS startet Live Activities nur, solange die App im Vordergrund ist. Deshalb beginnen die Punkte schon beim Senden und nicht erst beim Rausklicken. Bei kurzen Antworten erscheinen sie nur kurz.
-- Die Menüleiste spielt Symbol-Animationen nicht ab. Darum schaltet BlindChat die Punkte selbst weiter, etwa alle 0,4 Sekunden.
+- Die Menüleiste spielt Symbol-Animationen nicht ab. Darum schaltet blindchat die Punkte selbst weiter, etwa alle 0,4 Sekunden.
 - Die Anzeige enthält nie Text aus dem Chat. macOS verwaltet Live Activities selbst und kann ihren Inhalt zwischenspeichern.
 - Der erste Klick auf die Anzeige klappt sie auf, das macht macOS selbst und gibt den Klick nicht an die App weiter. Ein Klick auf die aufgeklappte Ansicht öffnet den Chat. Schneller geht es über den Geist oder ⌥ Leertaste.
 
-Technisch ist das eine WidgetKit-Erweiterung (`BlindChat.app/Contents/PlugIns/BlindChatWidgets.appex`, in der App-Sandbox). `build-app.sh` baut sie nur mit einem macOS-27-SDK. Auf älteren Systemen fehlt die Anzeige einfach.
+Technisch ist das eine WidgetKit-Erweiterung (`blindchat.app/Contents/PlugIns/BlindChatWidgets.appex`, in der App-Sandbox). `build-app.sh` baut sie nur mit einem macOS-27-SDK. Auf älteren Systemen fehlt die Anzeige einfach.
 
 ## Warum das Dienste-Menü?
 
@@ -270,4 +277,4 @@ scripts/
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE). BlindChat ist ein privates Projekt und kein offizielles Produkt von Anthropic. Es nutzt nur die öffentliche Kommandozeile von Claude Code; für deren Nutzung gelten die Bedingungen deines Claude-Kontos.
+MIT, siehe [LICENSE](LICENSE). blindchat ist ein privates Projekt und kein offizielles Produkt von Anthropic. Es nutzt nur die öffentliche Kommandozeile von Claude Code; für deren Nutzung gelten die Bedingungen deines Claude-Kontos.

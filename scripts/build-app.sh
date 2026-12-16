@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Baut BlindChat.app (Release) nach ./build/BlindChat.app.
+# Baut blindchat.app (Release) nach ./build/blindchat.app.
 # Optional: SIGN_IDENTITY="Name des Zertifikats" für eine stabile Signatur,
 # damit macOS die Berechtigungen nach einem Neubau nicht erneut abfragt.
 set -euo pipefail
@@ -13,7 +13,7 @@ ARCHFLAGS=(); for a in $ARCHS; do ARCHFLAGS+=(--arch "$a"); done
 swift build -c "$CONFIG" "${ARCHFLAGS[@]}"
 BIN="$(swift build -c "$CONFIG" "${ARCHFLAGS[@]}" --show-bin-path)/BlindChat"
 
-if [[ "$CONFIG" == "release" ]]; then APP="build/BlindChat.app"; else APP="build/debug/BlindChat.app"; fi
+if [[ "$CONFIG" == "release" ]]; then APP="build/blindchat.app"; else APP="build/debug/blindchat.app"; fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/BlindChat"

@@ -133,7 +133,9 @@ final class Updater: ObservableObject {
             state = .installing
             let extracted = work.appendingPathComponent("neu", isDirectory: true)
             try await Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, extracted.path])
-            let newApp = extracted.appendingPathComponent("BlindChat.app")
+            // Name des App-Ordners unabhängig von Groß-/Kleinschreibung (blindchat.app ab 1.7).
+            let newApp = try FileManager.default.contentsOfDirectory(at: extracted, includingPropertiesForKeys: nil)
+                .first { $0.pathExtension == "app" } ?? extracted.appendingPathComponent("blindchat.app")
             try Self.verify(newApp, expectedVersion: release.version)
 
             try Self.replaceAndRelaunch(target: target, newApp: newApp, work: work)
@@ -149,7 +151,7 @@ final class Updater: ObservableObject {
         guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")),
               info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               info["CFBundleShortVersionString"] as? String == expectedVersion
-        else { throw UpdateError.message("Die heruntergeladene App passt nicht zu BlindChat \(expectedVersion).") }
+        else { throw UpdateError.message("Die heruntergeladene App passt nicht zu blindchat \(expectedVersion).") }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
         p.arguments = ["--verify", "--deep", "--strict", app.path]

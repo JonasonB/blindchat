@@ -178,19 +178,20 @@ struct SettingsView: View {
             Section("Allgemein") { LoginItemToggle() }
             Section("Modell") { ModelPicker() }
             Section("Internet") { WebAccessToggle() }
+            Section("Diktat") { DictationServerToggle() }
             Section("Tastenkürzel") { shortcutSection }
             Section {
                 Toggle("Kopierten Text übernehmen", isOn: Binding(get: { ClipboardWatcher.isEnabled },
                                                                   set: { ClipboardWatcher.isEnabled = $0; setup.objectWillChange.send() }))
                 Note("Text mit ⌘C kopieren und innerhalb von \(Int(ClipboardWatcher.window)) s den Chat öffnen. Für Apps ohne Dienste-Menü, z. B. Claude oder VS Code.")
-                Note("In anderen Apps: Rechtsklick → Dienste → In BlindChat fragen. Eigenes Kürzel dafür unter Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste.")
+                Note("In anderen Apps: Rechtsklick → Dienste → In blindchat fragen. Eigenes Kürzel dafür unter Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste.")
             } header: { Text("Markierter Text") }
             Section("Berechtigungen") {
-                PermissionRow(title: "Bildschirmaufnahme", detail: "Für ⌘B und ⌘R. Nach dem Erteilen App neu starten.",
+                PermissionRow(title: "Bildschirmaufnahme", detail: "Für Bildschirmfotos. Nach dem Erteilen startet blindchat von selbst neu.",
                               ok: setup.screenOK,
                               request: { ScreenCapture.requestPermission() },
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-                PermissionRow(title: "Mikrofon & Spracherkennung", detail: "Fürs Diktieren. Die Erkennung läuft nur auf dem Mac.",
+                PermissionRow(title: "Mikrofon & Spracherkennung", detail: "Fürs Diktieren.",
                               ok: setup.dictationOK,
                               request: { Task { _ = await Dictation.requestAccess(); await setup.refresh() } },
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
@@ -216,7 +217,7 @@ struct SettingsView: View {
             }
         }
         if setup.customPathInvalid {
-            Label("Der gewählte Pfad ist nicht ausführbar, BlindChat sucht automatisch.", systemImage: "exclamationmark.triangle")
+            Label("Der gewählte Pfad ist nicht ausführbar, blindchat sucht automatisch.", systemImage: "exclamationmark.triangle")
                 .font(.callout).foregroundStyle(.secondary)
         }
         if setup.checking && setup.claudePath == nil {
@@ -235,7 +236,7 @@ struct SettingsView: View {
                 }
             case .some(false):
                 LabeledContent("Anmeldung") { Label("nicht angemeldet", systemImage: "xmark").foregroundStyle(.secondary) }
-                Note("Der offizielle Login von Claude Code öffnet deinen Browser. BlindChat sieht und speichert keine Zugangsdaten.")
+                Note("Der offizielle Login von Claude Code öffnet deinen Browser. blindchat sieht und speichert keine Zugangsdaten.")
                 HStack {
                     Button(setup.loginRunning ? "Login läuft …" : "Anmelden") { setup.startLogin() }
                         .disabled(setup.loginRunning)
@@ -345,7 +346,7 @@ struct UpdateSection: View {
                     Button("Jetzt aktualisieren") { Task { await updater.install() } }
                 }
             }
-            Note("BlindChat lädt das Update von GitHub, prüft Signatur und Version, ersetzt sich und startet neu. Der aktuelle Chat geht dabei verloren. Die Bildschirmaufnahme musst du danach eventuell neu erlauben.")
+            Note("blindchat lädt das Update von GitHub, prüft Signatur und Version, ersetzt sich und startet neu. Der aktuelle Chat geht dabei verloren. Die Bildschirmaufnahme musst du danach eventuell neu erlauben.")
         case .downloading:
             HStack { ProgressView().controlSize(.small); Text("Lade Update …").foregroundStyle(.secondary) }
         case .installing:
@@ -402,6 +403,23 @@ struct LoginItemToggle: View {
             self.error = "Ging nicht: \(error.localizedDescription)"
         }
         status = SMAppService.mainApp.status
+    }
+}
+
+struct DictationServerToggle: View {
+    @State private var on = Dictation.allowServer
+    private let offline = Dictation.offlineAvailable
+    var body: some View {
+        LabeledContent("Offline-Erkennung") {
+            Text(offline ? "auf diesem Mac verfügbar" : "auf diesem Mac nicht verfügbar").foregroundStyle(.secondary)
+        }
+        if offline {
+            Note("Ton und Text bleiben beim Diktieren auf dem Mac.")
+        } else {
+            Toggle("Spracherkennung über Apple erlauben", isOn: $on)
+                .onChange(of: on) { _, v in Dictation.allowServer = v }
+            Note("Dieser Mac kann nicht offline erkennen, oft bei Intel-Macs. Mit diesem Schalter geht der Ton zur Umwandlung an Apple, nicht an Anthropic. Ohne ihn bleibt das Diktat aus.")
+        }
     }
 }
 

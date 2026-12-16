@@ -47,7 +47,7 @@ enum GhostIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "BlindChat"
+        image.accessibilityDescription = "blindchat"
         return image
     }
 }
