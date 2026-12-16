@@ -45,7 +45,7 @@ enum ClaudeCLI {
     /// Bevorzugtes Modell für den Chat (`--model`). Leer = Standard von Claude Code.
     /// Die eigene settings.json wird bewusst nicht geladen, darum wählt man das Modell hier.
     static let modelPresets: [(id: String, name: String)] = [
-        ("", "Standard"), ("opus", "Opus"), ("sonnet", "Sonnet"), ("haiku", "Haiku"), ("fable", "Fable"),
+        ("", tr("Standard", "Default")), ("opus", "Opus"), ("sonnet", "Sonnet"), ("haiku", "Haiku"), ("fable", "Fable"),
     ]
     static var preferredModel: String {
         get { UserDefaults.standard.string(forKey: "claudeModel")?.trimmingCharacters(in: .whitespaces) ?? "" }

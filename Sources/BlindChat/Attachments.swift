@@ -20,21 +20,21 @@ enum Attachments {
             let type = (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType
                 ?? UTType(filenameExtension: url.pathExtension) ?? .data
             if type.conforms(to: .directory) {
-                r.problems.append("„\(name)“ ist ein Ordner.")
+                r.problems.append(tr("„\(name)“ ist ein Ordner.", "“\(name)” is a folder."))
             } else if type.conforms(to: .pdf) {
-                guard let data = try? Data(contentsOf: url) else { r.problems.append("„\(name)“ ließ sich nicht lesen."); continue }
-                guard data.count <= maxPDFBytes else { r.problems.append("„\(name)“ ist größer als 20 MB."); continue }
+                guard let data = try? Data(contentsOf: url) else { r.problems.append(tr("„\(name)“ ließ sich nicht lesen.", "“\(name)” could not be read.")); continue }
+                guard data.count <= maxPDFBytes else { r.problems.append(tr("„\(name)“ ist größer als 20 MB.", "“\(name)” is larger than 20 MB.")); continue }
                 r.attachments.append(ImageAttachment(pdf: data, name: name))
             } else if type.conforms(to: .image) {
                 guard let img = NSImage(contentsOf: url), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil),
-                      var att = ImageAttachment(cgImage: cg) else { r.problems.append("„\(name)“ ließ sich nicht als Bild lesen."); continue }
+                      var att = ImageAttachment(cgImage: cg) else { r.problems.append(tr("„\(name)“ ließ sich nicht als Bild lesen.", "“\(name)” could not be read as an image.")); continue }
                 att.name = name
                 r.attachments.append(att)
             } else if let text = readText(url) {
-                guard text.utf8.count <= maxTextBytes else { r.problems.append("„\(name)“ ist zu lang (max. 300 KB Text)."); continue }
+                guard text.utf8.count <= maxTextBytes else { r.problems.append(tr("„\(name)“ ist zu lang (max. 300 KB Text).", "“\(name)” is too long (max. 300 KB of text).")); continue }
                 r.attachments.append(ImageAttachment(text: text, name: name, icon: NSWorkspace.shared.icon(forFile: url.path)))
             } else {
-                r.problems.append("„\(name)“: Nur Bilder, PDFs und Textdateien lassen sich anhängen.")
+                r.problems.append(tr("„\(name)“: Nur Bilder, PDFs und Textdateien lassen sich anhängen.", "“\(name)”: only images, PDFs and text files can be attached."))
             }
         }
         return r

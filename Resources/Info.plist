@@ -6,10 +6,12 @@
     <key>CFBundleDisplayName</key><string>blindchat</string>
     <key>CFBundleIdentifier</key><string>local.blindchat.app</string>
     <key>CFBundleExecutable</key><string>BlindChat</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.7.1</string>
-    <key>CFBundleVersion</key><string>9</string>
-    <key>CFBundleDevelopmentRegion</key><string>de</string>
+    <key>CFBundleShortVersionString</key><string>1.8</string>
+    <key>CFBundleVersion</key><string>10</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
     <key>NSSupportsLiveActivities</key><true/>
@@ -26,7 +28,7 @@
     <array>
         <dict>
             <key>NSMenuItem</key>
-            <dict><key>default</key><string>In blindchat fragen</string></dict>
+            <dict><key>default</key><string>Ask blindchat</string></dict>
             <key>NSMessage</key><string>askBlindChat</string>
             <key>NSPortName</key><string>BlindChat</string>
             <key>NSSendTypes</key>
@@ -34,8 +36,8 @@
             <key>NSRequiredContext</key><dict/>
         </dict>
     </array>
-    <key>NSMicrophoneUsageDescription</key><string>blindchat nimmt beim Diktieren über das Mikrofon auf. Der Ton bleibt auf dem Mac, außer du erlaubst die Spracherkennung über Apple.</string>
-    <key>NSSpeechRecognitionUsageDescription</key><string>blindchat wandelt Diktiertes mit der Spracherkennung von macOS in Text um, standardmäßig offline auf dem Mac.</string>
-    <key>NSScreenCaptureUsageDescription</key><string>blindchat nimmt auf Wunsch (⌘B / ⌘R) ein Bildschirmfoto auf und schickt es als Kontext an Claude. Bilder bleiben nur im Arbeitsspeicher.</string>
+    <key>NSMicrophoneUsageDescription</key><string>blindchat records from the microphone while you dictate. The audio stays on your Mac unless you allow speech recognition via Apple.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>blindchat turns dictation into text with macOS speech recognition, offline on your Mac by default.</string>
+    <key>NSScreenCaptureUsageDescription</key><string>On request (⌘B / ⌘R) blindchat takes a screenshot and sends it to Claude as context. Images stay in memory only.</string>
 </dict>
 </plist>

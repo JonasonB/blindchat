@@ -47,7 +47,7 @@ struct Shortcut: Equatable, Codable {
 
     static func keyName(_ code: UInt32) -> String {
         let special: [Int: String] = [
-            kVK_Space: "Leertaste", kVK_Return: "↩︎", kVK_Tab: "⇥", kVK_Escape: "Esc", kVK_Delete: "⌫",
+            kVK_Space: tr("Leertaste", "Space"), kVK_Return: "↩︎", kVK_Tab: "⇥", kVK_Escape: "Esc", kVK_Delete: "⌫",
             kVK_ForwardDelete: "⌦", kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
             kVK_Home: "↖", kVK_End: "↘", kVK_PageUp: "⇞", kVK_PageDown: "⇟",
             kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
@@ -115,17 +115,18 @@ enum ShortcutConflicts {
 
         // 1) Systemkürzel (Spotlight, Eingabequellen, Mission Control …)
         if let dict = UserDefaults(suiteName: "com.apple.symbolichotkeys")?.dictionary(forKey: "AppleSymbolicHotKeys") {
-            let names: [String: String] = ["64": "Spotlight", "65": "Spotlight-Fenster", "60": "Vorherige Eingabequelle",
-                                           "61": "Nächste Eingabequelle", "32": "Mission Control", "33": "App-Fenster",
-                                           "36": "Schreibtisch anzeigen", "28": "Bildschirmfoto", "29": "Bildschirmfoto",
-                                           "30": "Bildschirmfoto", "31": "Bildschirmfoto", "184": "Bildschirmfoto-Optionen"]
+            let names: [String: String] = ["64": "Spotlight", "65": tr("Spotlight-Fenster", "Spotlight window"), "60": tr("Vorherige Eingabequelle", "Previous input source"),
+                                           "61": tr("Nächste Eingabequelle", "Next input source"), "32": "Mission Control", "33": tr("App-Fenster", "Application windows"),
+                                           "36": tr("Schreibtisch anzeigen", "Show Desktop"), "28": tr("Bildschirmfoto", "Screenshot"), "29": tr("Bildschirmfoto", "Screenshot"),
+                                           "30": tr("Bildschirmfoto", "Screenshot"), "31": tr("Bildschirmfoto", "Screenshot"), "184": tr("Bildschirmfoto-Optionen", "Screenshot options")]
             for (key, value) in dict {
                 guard let entry = value as? [String: Any], (entry["enabled"] as? Bool) == true || (entry["enabled"] as? Int) == 1,
                       let v = entry["value"] as? [String: Any], let params = v["parameters"] as? [Int], params.count >= 3 else { continue }
                 let code = UInt32(params[1])
                 let mods = Shortcut.carbon(from: NSEvent.ModifierFlags(rawValue: UInt(params[2])))
                 if code == s.keyCode && mods == s.carbonModifiers {
-                    warnings.append("Belegt von macOS (\(names[key] ?? "Systemkürzel")).")
+                    let name = names[key] ?? tr("Systemkürzel", "system shortcut")
+                    warnings.append(tr("Belegt von macOS (\(name)).", "Used by macOS (\(name))."))
                 }
             }
         }
@@ -138,10 +139,10 @@ enum ShortcutConflicts {
                               "com.runningwithcrayons.Alfred": "Alfred"]
             let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
             for (bundle, name) in candidates.sorted(by: { $0.key < $1.key }) where running.contains(bundle) {
-                warnings.append("Evtl. auch von \(name) belegt.")
+                warnings.append(tr("Evtl. auch von \(name) belegt.", "May also be used by \(name)."))
             }
         }
-        if s.carbonModifiers == 0 { warnings.append("Ohne ⌘ ⌥ ⌃ ⇧ blockiert das Kürzel das Tippen.") }
+        if s.carbonModifiers == 0 { warnings.append(tr("Ohne ⌘ ⌥ ⌃ ⇧ blockiert das Kürzel das Tippen.", "Without ⌘ ⌥ ⌃ ⇧ the shortcut blocks typing.")) }
         return warnings
     }
 }
@@ -154,14 +155,14 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .openChat: "Chat öffnen/schließen"
-        case .newChat: "Neuer Chat"
-        case .dictate: "Diktieren"
-        case .captureScreen: "Bildschirm aufnehmen"
-        case .captureRegion: "Bereich aufnehmen"
-        case .copyAndReturn: "Antwort kopieren und zurück"
-        case .closeChat: "Chat schließen"
-        case .settings: "Einstellungen"
+        case .openChat: tr("Chat öffnen/schließen", "Open/close chat")
+        case .newChat: tr("Neuer Chat", "New chat")
+        case .dictate: tr("Diktieren", "Dictate")
+        case .captureScreen: tr("Bildschirm aufnehmen", "Capture screen")
+        case .captureRegion: tr("Bereich aufnehmen", "Capture area")
+        case .copyAndReturn: tr("Antwort kopieren und zurück", "Copy answer and return")
+        case .closeChat: tr("Chat schließen", "Close chat")
+        case .settings: tr("Einstellungen", "Settings")
         }
     }
 

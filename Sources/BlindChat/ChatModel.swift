@@ -156,7 +156,7 @@ final class ChatModel: ObservableObject {
     func send() {
         guard canSend else { return }
         guard let claude = ClaudeCLI.locate() else {
-            messages.append(ChatMessage(role: .error, text: "Claude Code wurde nicht gefunden. Öffne die Einstellungen für die Einrichtung."))
+            messages.append(ChatMessage(role: .error, text: tr("Claude Code wurde nicht gefunden. Öffne die Einstellungen für die Einrichtung.", "Claude Code was not found. Open Settings to set it up.")))
             return
         }
         if editingLast {
@@ -187,7 +187,7 @@ final class ChatModel: ObservableObject {
                 }
             }
         } catch {
-            messages.append(ChatMessage(role: .error, text: "Claude Code ließ sich nicht starten: \(error.localizedDescription)"))
+            messages.append(ChatMessage(role: .error, text: tr("Claude Code ließ sich nicht starten: \(error.localizedDescription)", "Claude Code could not be started: \(error.localizedDescription)")))
             return
         }
 
@@ -210,13 +210,13 @@ final class ChatModel: ObservableObject {
     static func contentBlocks(for m: ChatMessage) -> [[String: Any]] {
         var blocks: [[String: Any]] = []
         if let quote = m.quote, !quote.isEmpty {
-            blocks.append(["type": "text", "text": "Markierter Text:\n<markierter_text>\n\(quote)\n</markierter_text>"])
+            blocks.append(["type": "text", "text": tr("Markierter Text:\n<markierter_text>\n\(quote)\n</markierter_text>", "Selected text:\n<selected_text>\n\(quote)\n</selected_text>")])
         }
         for att in m.images { blocks.append(attachmentBlock(att)) }
         let defaultText: String
-        if m.images.isEmpty { defaultText = "Bitte erkläre den markierten Text." }
-        else if m.images.allSatisfy({ $0.kind == .image }) { defaultText = "Was siehst du auf diesem Bild?" }
-        else { defaultText = "Bitte sieh dir den Anhang an und fasse ihn kurz zusammen." }
+        if m.images.isEmpty { defaultText = tr("Bitte erkläre den markierten Text.", "Please explain the selected text.") }
+        else if m.images.allSatisfy({ $0.kind == .image }) { defaultText = tr("Was siehst du auf diesem Bild?", "What do you see in this image?") }
+        else { defaultText = tr("Bitte sieh dir den Anhang an und fasse ihn kurz zusammen.", "Please look at the attachment and summarize it briefly.") }
         let text = m.text.isEmpty ? defaultText : m.text
         blocks.append(["type": "text", "text": text])
         return blocks
@@ -231,25 +231,26 @@ final class ChatModel: ObservableObject {
                     "source": ["type": "base64", "media_type": "application/pdf", "data": att.data.base64EncodedString()]]
         case .text:
             let body = String(decoding: att.data, as: UTF8.self)
-            return ["type": "text", "text": "Datei „\(att.name ?? "Text")“:\n<datei>\n\(body)\n</datei>"]
+            let name = att.name ?? "Text"
+            return ["type": "text", "text": tr("Datei „\(name)“:\n<datei>\n\(body)\n</datei>", "File “\(name)”:\n<file>\n\(body)\n</file>")]
         }
     }
 
     /// Bisheriger Verlauf als Text, wenn ein neuer Prozess den Faden aufnehmen muss.
     static func transcript(of messages: [ChatMessage]) -> String {
-        var s = "Bisheriger Verlauf dieses Chats (zur Fortsetzung):\n"
+        var s = tr("Bisheriger Verlauf dieses Chats (zur Fortsetzung):\n", "Previous history of this chat (to continue):\n")
         for m in messages {
             switch m.role {
             case .user:
-                s += "\n[Nutzer]"
-                if let q = m.quote { s += "\nMarkierter Text: \(q)" }
-                if !m.images.isEmpty { s += "\n(\(m.images.count) Anhang/Anhänge, unten angehängt)" }
+                s += tr("\n[Nutzer]", "\n[User]")
+                if let q = m.quote { s += tr("\nMarkierter Text: \(q)", "\nSelected text: \(q)") }
+                if !m.images.isEmpty { s += tr("\n(\(m.images.count) Anhang/Anhänge, unten angehängt)", "\n(\(m.images.count) attachment(s), attached below)") }
                 s += "\n\(m.text)\n"
-            case .assistant: s += "\n[Assistent]\n\(m.text)\n"
+            case .assistant: s += tr("\n[Assistent]\n\(m.text)\n", "\n[Assistant]\n\(m.text)\n")
             case .error: break
             }
         }
-        return s + "\n--- Ende des Verlaufs. Neue Nachricht folgt. ---"
+        return s + tr("\n--- Ende des Verlaufs. Neue Nachricht folgt. ---", "\n--- End of history. New message follows. ---")
     }
 
     // MARK: - Ereignisse vom Prozess
@@ -268,7 +269,7 @@ final class ChatModel: ObservableObject {
             needsBreak = true
         case .toolActivity(let name):
             if let i = streamingIndex {
-                messages[i].activity = name.lowercased().contains("fetch") ? "Liest eine Webseite …" : "Sucht im Web …"
+                messages[i].activity = name.lowercased().contains("fetch") ? tr("Liest eine Webseite …", "Reading a web page …") : tr("Sucht im Web …", "Searching the web …")
             }
         case .assistantText(let t):
             // Nur nutzen, wenn keine Deltas kamen (z. B. ältere CLI-Versionen).
@@ -280,7 +281,7 @@ final class ChatModel: ObservableObject {
                 messages[i].isStreaming = false
                 messages[i].activity = nil
                 if isError {
-                    messages[i] = ChatMessage(role: .error, text: Self.friendlyError(message ?? "Unbekannter Fehler"))
+                    messages[i] = ChatMessage(role: .error, text: Self.friendlyError(message ?? tr("Unbekannter Fehler", "Unknown error")))
                 } else if messages[i].text.isEmpty, let message {
                     messages[i].text = message
                 }
@@ -291,7 +292,7 @@ final class ChatModel: ObservableObject {
             if let i = streamingIndex {
                 // Prozess ist mitten in der Antwort beendet worden.
                 if messages[i].text.isEmpty {
-                    messages[i] = ChatMessage(role: .error, text: Self.friendlyError(stderr.isEmpty ? "Claude Code wurde beendet (Status \(status))." : stderr))
+                    messages[i] = ChatMessage(role: .error, text: Self.friendlyError(stderr.isEmpty ? tr("Claude Code wurde beendet (Status \(status)).", "Claude Code exited (status \(status)).") : stderr))
                 } else {
                     messages[i].isStreaming = false
                 }
@@ -306,10 +307,10 @@ final class ChatModel: ObservableObject {
     static func friendlyError(_ raw: String) -> String {
         let lower = raw.lowercased()
         if lower.contains("unrecognized_model") || lower.contains("selected model") || lower.contains("model not found") || lower.contains("invalid model") {
-            return "Claude Code kennt das gewählte Modell nicht. Wähle in den Einstellungen unter „Modell“ ein anderes.\n\n\(raw.prefix(300))"
+            return tr("Claude Code kennt das gewählte Modell nicht. Wähle in den Einstellungen unter „Modell“ ein anderes.\n\n\(raw.prefix(300))", "Claude Code does not know the selected model. Choose another one in Settings under “Model”.\n\n\(raw.prefix(300))")
         }
         if lower.contains("not logged in") || lower.contains("login") || lower.contains("auth") || lower.contains("401") {
-            return "Claude Code ist nicht angemeldet. Öffne die Einstellungen und melde dich an.\n\n\(raw.prefix(400))"
+            return tr("Claude Code ist nicht angemeldet. Öffne die Einstellungen und melde dich an.\n\n\(raw.prefix(400))", "Claude Code is not signed in. Open Settings and sign in.\n\n\(raw.prefix(400))")
         }
         return String(raw.prefix(800))
     }
@@ -321,7 +322,7 @@ final class ChatModel: ObservableObject {
         session = nil
         if let i = streamingIndex {
             messages[i].isStreaming = false
-            if messages[i].text.isEmpty { messages[i].text = "_(abgebrochen)_" }
+            if messages[i].text.isEmpty { messages[i].text = tr("_(abgebrochen)_", "_(stopped)_") }
         }
         streamingIndex = nil
         isBusy = false

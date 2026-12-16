@@ -70,7 +70,7 @@ final class Updater: ObservableObject {
             req.setValue("BlindChat-Updater", forHTTPHeaderField: "User-Agent")
             req.cachePolicy = .reloadIgnoringLocalCacheData
             let (data, resp) = try await session.data(for: req)
-            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.message("GitHub antwortet nicht wie erwartet.") }
+            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.message(tr("GitHub antwortet nicht wie erwartet.", "GitHub did not respond as expected.")) }
             let release = try Self.parse(data)
             lastCheck = Date()
             if Self.isNewer(release.version, than: currentVersion) {
@@ -90,7 +90,7 @@ final class Updater: ObservableObject {
               let assets = json["assets"] as? [[String: Any]],
               let zip = assets.first(where: { ($0["name"] as? String) == "BlindChat.zip" }),
               let zipURL = (zip["browser_download_url"] as? String).flatMap(URL.init(string:))
-        else { throw UpdateError.message("Das neueste Release enthält keine BlindChat.zip.") }
+        else { throw UpdateError.message(tr("Das neueste Release enthält keine BlindChat.zip.", "The latest release has no BlindChat.zip.")) }
         let digest = (zip["digest"] as? String).flatMap { $0.hasPrefix("sha256:") ? String($0.dropFirst(7)) : nil }
         let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
         return Release(version: version, pageURL: page, zipURL: zipURL, sha256: digest)
@@ -115,7 +115,7 @@ final class Updater: ObservableObject {
         let target = Self.originalLocation(of: Bundle.main.bundleURL)
         let parent = target.deletingLastPathComponent()
         guard FileManager.default.isWritableFile(atPath: parent.path) else {
-            state = .failed("Kein Schreibrecht für \(parent.path). Lade das Update von GitHub und ersetze die App von Hand.")
+            state = .failed(tr("Kein Schreibrecht für \(parent.path). Lade das Update von GitHub und ersetze die App von Hand.", "No write access to \(parent.path). Download the update from GitHub and replace the app manually."))
             return
         }
         state = .downloading
@@ -123,13 +123,13 @@ final class Updater: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             let (tmp, resp) = try await session.download(from: release.zipURL)
-            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.message("Download fehlgeschlagen.") }
+            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError.message(tr("Download fehlgeschlagen.", "Download failed.")) }
             let zip = work.appendingPathComponent("BlindChat.zip")
             try FileManager.default.moveItem(at: tmp, to: zip)
 
             if let expected = release.sha256?.lowercased() {
                 let actual = SHA256.hash(data: try Data(contentsOf: zip)).map { String(format: "%02x", $0) }.joined()
-                guard actual == expected else { throw UpdateError.message("Prüfsumme stimmt nicht, Update verworfen.") }
+                guard actual == expected else { throw UpdateError.message(tr("Prüfsumme stimmt nicht, Update verworfen.", "Checksum mismatch, update discarded.")) }
             }
 
             state = .installing
@@ -153,13 +153,13 @@ final class Updater: ObservableObject {
         guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")),
               info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               info["CFBundleShortVersionString"] as? String == expectedVersion
-        else { throw UpdateError.message("Die heruntergeladene App passt nicht zu blindchat \(expectedVersion).") }
+        else { throw UpdateError.message(tr("Die heruntergeladene App passt nicht zu blindchat \(expectedVersion).", "The downloaded app does not match blindchat \(expectedVersion).")) }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
         p.arguments = ["--verify", "--deep", "--strict", app.path]
         p.standardError = FileHandle.nullDevice
         try p.run(); p.waitUntilExit()
-        guard p.terminationStatus == 0 else { throw UpdateError.message("Die Signatur der heruntergeladenen App ist ungültig.") }
+        guard p.terminationStatus == 0 else { throw UpdateError.message(tr("Die Signatur der heruntergeladenen App ist ungültig.", "The signature of the downloaded app is invalid.")) }
     }
 
     /// Echter Ort der App, falls macOS sie aus einem schreibgeschützten Zwischenordner startet.
@@ -199,7 +199,7 @@ final class Updater: ObservableObject {
             p.arguments = args
             p.standardError = FileHandle.nullDevice
             try p.run(); p.waitUntilExit()
-            guard p.terminationStatus == 0 else { throw UpdateError.message("Entpacken fehlgeschlagen.") }
+            guard p.terminationStatus == 0 else { throw UpdateError.message(tr("Entpacken fehlgeschlagen.", "Unzipping failed.")) }
         }.value
     }
 
@@ -210,7 +210,7 @@ final class Updater: ObservableObject {
 
     private static func describe(_ error: Error) -> String {
         if let u = error as? UpdateError { return u.localizedDescription }
-        if (error as? URLError)?.code == .notConnectedToInternet { return "Keine Internetverbindung." }
+        if (error as? URLError)?.code == .notConnectedToInternet { return tr("Keine Internetverbindung.", "No internet connection.") }
         return error.localizedDescription
     }
 }

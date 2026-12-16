@@ -14,7 +14,7 @@ struct StatusSymbol: View {
         if state.done {
             Image(systemName: "checkmark")
                 .font(.system(size: 11, weight: .semibold))
-                .accessibilityLabel("Antwort da")
+                .accessibilityLabel(isGerman ? "Antwort da" : "Answer ready")
         } else {
             // Drei Punkte, einer hervorgehoben – wie das Tippen bei Claude.
             HStack(spacing: 2.5) {
@@ -22,7 +22,7 @@ struct StatusSymbol: View {
                     Circle().frame(width: 4, height: 4).opacity(i == state.step ? 1 : 0.35)
                 }
             }
-            .accessibilityLabel("Claude antwortet")
+            .accessibilityLabel(isGerman ? "Claude antwortet" : "Claude is answering")
         }
     }
 }
@@ -56,3 +56,6 @@ struct BlindChatLiveActivity: Widget {
         }
     }
 }
+
+/// Sprache der Live Activity: Deutsch nur bei deutscher Systemsprache.
+private let isGerman = Locale.preferredLanguages.first?.hasPrefix("de") ?? false

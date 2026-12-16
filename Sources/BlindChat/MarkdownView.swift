@@ -237,7 +237,7 @@ struct CodeBlockView: View {
             HStack {
                 Text(lang).font(.caption).foregroundStyle(.tertiary)
                 Spacer()
-                IconButton(symbol: copied ? "checkmark" : "doc.on.doc", size: 11, help: "Kopieren") {
+                IconButton(symbol: copied ? "checkmark" : "doc.on.doc", size: 11, help: tr("Kopieren", "Copy")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(code, forType: .string)
                     copied = true

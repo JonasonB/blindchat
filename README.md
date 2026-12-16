@@ -1,24 +1,27 @@
 # blindchat
 
-Ein schneller Inkognito-Chat in der Menüleiste von macOS. Hinter dem Chat läuft dein lokal installiertes **Claude Code** mit deiner eigenen Anmeldung. Verlauf und Bilder liegen nur im Arbeitsspeicher.
+**English** · [Deutsch](README.de.md)
 
-- Öffnen per Klick auf das Menüleisten-Symbol (ein Geist mit Augenbinde) oder mit **⌥ Leertaste** (änderbar). Das Fenster erscheint direkt unter dem Symbol.
-- Markierter Text kommt als Zitat in den Chat, über das Dienste-Menü oder per ⌘C kurz vor dem Öffnen. Dafür braucht die App keine Sonderberechtigung.
-- **⌘B** fotografiert den ganzen Bildschirm, **⌘R** einen Bereich. Das Chatfenster ist dabei nicht im Bild.
-- **Diktieren** mit dem Mikrofon-Knopf neben Senden oder **⌥S**. Die Spracherkennung läuft nur auf dem Mac.
-- **Esc** oder ein Klick neben das Fenster schließt es, der Chat bleibt bis zum Beenden. **⌘N** verwirft alles.
-- **Anhänge:** Bilder, PDFs und Textdateien per ⌘V, ins Fenster ziehen oder aufs Menüleisten-Symbol ziehen.
-- **Anheften:** Die Stecknadel hält das Fenster offen, auch wenn du daneben klickst.
-- **Kopieren und zurück:** ⌘↩︎ kopiert die letzte Antwort und holt die App nach vorn, aus der du kamst.
-- Alle Tastenkürzel stehen in den Einstellungen und lassen sich dort ändern.
-- **Internetzugriff** auf Wunsch: Claude sucht im Web und liest Seiten, mit Quellen als Links. Standardmäßig aus.
-- Unter jeder Antwort kopiert ein Knopf die Antwort in die Zwischenablage.
-- Ab macOS 27.3 zeigt eine **Live Activity** neben dem Geist laufende Punkte, solange Claude antwortet oder du einen Bereich auswählst, und einen Haken, wenn die Antwort bei geschlossenem Chat ankommt.
+A fast incognito chat in the macOS menu bar. Behind it runs your locally installed **Claude Code** with your own login. History and images live only in memory.
 
-## Voraussetzungen
+- Open it by clicking the menu bar icon (a blindfolded ghost) or with **⌥ Space** (changeable). The window appears right below the icon.
+- Selected text comes into the chat as a quote, via the Services menu or by pressing ⌘C right before opening. No special permission needed.
+- **⌘B** captures the whole screen, **⌘R** an area. The chat window is never in the picture.
+- **Dictation** with the microphone button next to Send or **⌥S**. Speech recognition runs on your Mac.
+- **Esc** or a click outside closes the window, the chat stays until you quit. **⌘N** discards everything.
+- **Attachments:** images, PDFs and text files via ⌘V, by dragging into the window or onto the menu bar icon.
+- **Pin:** the pin keeps the window open even when you click outside.
+- **Copy and return:** ⌘↩︎ copies the last answer and brings back the app you came from.
+- All shortcuts are listed in Settings and can be changed there.
+- **Internet access** on request: Claude searches the web and reads pages, with sources as links. Off by default.
+- A button under each answer copies it to the clipboard.
+- From macOS 27.3, a **Live Activity** next to the ghost shows running dots while Claude answers or while you select an area, and a checkmark when an answer arrives while the chat is closed.
+- The interface is in English or German, following your macOS language.
 
-- macOS 14 (Sonoma) oder neuer, auf Macs mit Apple-Chip und mit Intel-Prozessor (Universal-App). Die Live Activity gibt es ab macOS 27.3, also nur auf Apple-Chip-Macs.
-- Ein eigenes Claude-Konto und Claude Code, installiert und angemeldet:
+## Requirements
+
+- macOS 14 (Sonoma) or later, on Apple silicon and Intel Macs (universal app). The Live Activity needs macOS 27.3, so Apple silicon only.
+- Your own Claude account and Claude Code, installed and signed in:
 
 ```bash
 curl -fsSL https://claude.ai/install.sh | bash
@@ -28,61 +31,69 @@ curl -fsSL https://claude.ai/install.sh | bash
 claude auth login
 ```
 
-Die App hat keinen eigenen Login und liest oder speichert keine Tokens. Ist Claude Code nicht installiert oder nicht angemeldet, zeigt sie beim Start eine Anleitung. Mit **Anmelden** startet sie den offiziellen `claude auth login` und öffnet dafür deinen Browser.
+The app has no login of its own and never reads or stores tokens. If Claude Code is missing or not signed in, it shows a guide at launch. **Sign in** runs the official `claude auth login`, which opens your browser.
 
-blindchat nutzt immer das Claude Code und den Login der Person, die die App startet. Jede Nutzerin und jeder Nutzer chattet also mit dem eigenen Konto und Kontingent.
+blindchat always uses the Claude Code and login of the person running it. Everyone chats with their own account and usage limits.
 
-`claude` wird auch gefunden, wenn die App nicht den PATH deiner Shell erbt. Die App fragt dazu deine Login-Shell (`$SHELL -l -i -c 'command -v claude'`) und prüft die üblichen Orte (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.claude/local` …). Liegt deine Installation woanders, wähle sie unter *Einstellungen → Claude Code → Installation → Wählen …*. Mit *Automatisch* sucht die App wieder selbst.
+`claude` is found even if the app doesn't inherit your shell's PATH: the app asks your login shell (`$SHELL -l -i -c 'command -v claude'`) and checks the usual places (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.claude/local` …). If yours is elsewhere, pick it under *Settings → Claude Code → Installation → Choose …*. *Automatic* goes back to searching.
 
-### Modell wählen
+### Choosing a model
 
-Unter *Einstellungen → Modell* wählst du, mit welchem Modell der Chat läuft: **Standard** (was Claude Code ohne eigene Einstellung nimmt), **Opus**, **Sonnet**, **Haiku**, **Fable** oder unter *Eigenes …* einen vollen Modellnamen. blindchat übergibt die Wahl als `claude --model`. Deine eigene `settings.json` lädt der Chat absichtlich nicht, darum gilt ein dort eingestelltes Modell hier nicht.
+Under *Settings → Model* you pick the model for the chat: **Default** (what Claude Code uses without its own setting), **Opus**, **Sonnet**, **Haiku**, **Fable**, or a full model name under *Custom …*. blindchat passes it as `claude --model`. The chat deliberately doesn't load your `settings.json`, so a model set there doesn't apply.
 
-- Ein Wechsel gilt ab der nächsten Nachricht. Der bisherige Verlauf wird an das neue Modell mitgeschickt.
-- Welche Modelle gehen, hängt von deinem Claude-Konto ab. Kennt Claude Code das Modell nicht oder fehlt der Zugang, erscheint die Meldung im Chat.
+- A change applies from the next message. The history so far is sent to the new model.
+- Which models work depends on your Claude account. If Claude Code doesn't know the model or you lack access, the message appears in the chat.
 
 ## Installation
 
-### Fertige App herunterladen
+### Homebrew
 
-1. Unter [Releases](https://github.com/JonasonB/blindchat/releases/latest) `BlindChat.zip` laden und entpacken.
-2. `blindchat.app` in den Ordner *Programme* ziehen.
-3. Die App ist nicht von Apple beglaubigt (notarisiert). macOS meldet deshalb beim ersten Start „blindchat“ nicht geöffnet. Klick dort auf **Fertig**, nicht auf „In den Papierkorb legen“.
-4. *Systemeinstellungen → Datenschutz & Sicherheit* öffnen, nach unten zu **Sicherheit** scrollen und bei „blindchat“ wurde blockiert auf **Trotzdem öffnen** klicken. Mit Passwort oder Touch ID bestätigen und im nächsten Dialog noch einmal **Trotzdem öffnen** wählen. Der Knopf erscheint nur etwa eine Stunde nach dem Startversuch.
+```bash
+brew install --cask jonasonb/blindchat/blindchat
+```
 
-Das ist nur einmal nötig, spätere Updates aus der App heraus lösen die Sperre nicht mehr aus. „Rechtsklick → Öffnen“ reicht ab macOS 15 nicht mehr.
+On first launch macOS blocks the app just like a download, because it is not notarized: follow steps 3 and 4 below once. Updates come from the app itself (see below); `brew upgrade` leaves it alone.
 
-Alternativ entfernst du die Download-Markierung im Terminal:
+### Download
+
+1. Download `BlindChat.zip` from [Releases](https://github.com/JonasonB/blindchat/releases/latest) and unzip it.
+2. Drag `blindchat.app` into your *Applications* folder.
+3. The app is not notarized by Apple, so on first launch macOS says “blindchat” Not Opened. Click **Done**, not “Move to Trash”.
+4. Open *System Settings → Privacy & Security*, scroll down to **Security** and click **Open Anyway** next to “blindchat” was blocked. Confirm with your password or Touch ID and choose **Open Anyway** once more. The button only shows for about an hour after the launch attempt.
+
+This is needed only once; later updates from within the app don't trigger it again. “Right-click → Open” no longer works from macOS 15 on.
+
+Alternatively, remove the download quarantine in Terminal:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/blindchat.app
 ```
 
-### Internetzugriff
+### Internet access
 
-Unter *Einstellungen → Internet* schaltest du **Internetzugriff** ein. Standardmäßig ist er aus.
+Turn on **Internet access** under *Settings → Internet*. It is off by default.
 
-- Claude bekommt dann genau zwei Werkzeuge von Claude Code: **WebSearch** (Websuche) und **WebFetch** (Seite abrufen). Dateien, Terminal und alle anderen Werkzeuge bleiben gesperrt.
-- Claude entscheidet selbst, wann eine Frage eine Suche braucht, und nennt die Quellen als Links. Solange es sucht, steht „Sucht im Web …“ bzw. „Liest eine Webseite …“ im Chat.
-- Der Wechsel gilt ab der nächsten Nachricht. Claude Code startet dafür neu, der Verlauf geht mit.
-- **Weniger privat als ohne:** Suchbegriffe gehen an den Suchdienst, den Anthropic nutzt, und aufgerufene Seiten sehen eine Anfrage. Manche Seiten lässt Claude Code nicht abrufen.
-- Auf der Festplatte landet auch mit Internetzugriff nichts aus dem Chat oder von den abgerufenen Seiten (geprüft mit Prüfwort und Quellen-URLs).
+- Claude then gets exactly two Claude Code tools: **WebSearch** and **WebFetch** (fetch a page). Files, terminal and every other tool stay blocked.
+- Claude decides when a question needs a search and cites sources as links. While it searches, the chat shows “Searching the web …” or “Reading a web page …”.
+- A change applies from the next message. Claude Code restarts for it and the history goes along.
+- **Less private than without:** search terms go to the search service Anthropic uses, and fetched pages see a request. Claude Code refuses to fetch some sites.
+- Even with internet access nothing from the chat or the fetched pages ends up on disk (checked with a canary word and the source URLs).
 
 ### Updates
 
-blindchat sucht beim Start und einmal täglich auf GitHub nach einer neueren Version. Gibt es eine, zeigt das Zahnrad im Chat einen grauen Punkt, und in den Einstellungen steht oben **Update** mit *Jetzt aktualisieren*.
+blindchat checks GitHub for a newer version at launch and once a day. If there is one, the gear in the chat shows a gray dot, and Settings shows **Update** at the top with *Update now*.
 
-- Startet macOS blindchat aus einem geschützten Zwischenordner (passiert, wenn die App direkt aus „Downloads“ geöffnet wurde), ersetzt das Update die App an ihrem echten Ort. Bis Version 1.7 brach das Update dort mit „Kein Schreibrecht“ ab: dann blindchat beenden, in den Ordner *Programme* ziehen und neu starten.
-- blindchat lädt `BlindChat.zip` aus dem neuesten Release und vergleicht die SHA-256-Prüfsumme mit der von GitHub.
-- Danach prüft die App Signatur, Bundle-ID und Version, ersetzt sich selbst und startet neu. Der laufende Chat geht dabei verloren.
-- Dabei fragt die App nur `api.github.com` an und lädt von `github.com`. Aus dem Chat wird nichts übertragen. Die Verbindung ist flüchtig, ohne Cache auf der Festplatte.
-- Ausschalten kannst du die Suche in *Einstellungen → Update → Automatisch suchen*.
-- Weil die Download-Version ad hoc signiert ist, fragt macOS nach einem Update eventuell erneut nach der Bildschirmaufnahme.
-- Liegt die App an einem Ort ohne Schreibrecht, lade das Update von Hand.
+- blindchat downloads `BlindChat.zip` from the latest release and compares its SHA-256 checksum with GitHub's.
+- It then checks signature, bundle ID and version, replaces itself and restarts. The current chat is lost.
+- If macOS runs blindchat from a protected temporary location (happens when the app was opened straight from “Downloads”), the update replaces the app at its real location. Up to version 1.7 the update failed there with “No write access”: quit blindchat, drag it into *Applications* and start it again.
+- It only talks to `api.github.com` and downloads from `github.com`. Nothing from the chat is sent, and nothing is cached on disk.
+- Turn the check off under *Settings → Update → Check automatically*.
+- Because the download is ad-hoc signed, macOS may ask for screen recording again after an update.
+- If the app sits somewhere without write access, update manually.
 
-### Selbst bauen
+### Build it yourself
 
-Dafür brauchst du Xcode bzw. die Command Line Tools (Swift 5.10+). Die Live Activity wird nur mit einem macOS-27-SDK gebaut.
+You need Xcode or the Command Line Tools (Swift 5.10+). The Live Activity is only built with a macOS 27 SDK.
 
 ```bash
 git clone https://github.com/JonasonB/blindchat.git
@@ -100,182 +111,186 @@ cp -R build/blindchat.app /Applications/
 open /Applications/blindchat.app
 ```
 
-Das Skript signiert mit deinem ersten „Apple Development“-Zertifikat, wenn es eins findet, sonst ad hoc. Mit einem festen Zertifikat bleiben die Berechtigungen nach einem Neubau erhalten. Ein bestimmtes Zertifikat wählst du mit `SIGN_IDENTITY="…" ./scripts/build-app.sh`.
+The script signs with your first “Apple Development” certificate if it finds one, otherwise ad hoc. With a fixed certificate, permissions survive rebuilds. Pick a certificate with `SIGN_IDENTITY="…" ./scripts/build-app.sh`.
 
-Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeldeobjekte → „+“ → blindchat*.
+## Usage
 
-## Bedienung
-
-| Aktion | Standard |
+| Action | Default |
 |---|---|
-| Chat öffnen/schließen (systemweit) | ⌥ Leertaste oder Klick aufs Menüleisten-Symbol |
-| Neuer Chat (alles verwerfen) | ⌘N |
-| Diktieren an/aus | ⌥S oder Mikrofon-Knopf |
-| Bildschirmfoto, ganzer Bildschirm | ⌘B |
-| Bildschirmfoto, Bereich | ⌘R, dann Rechteck aufziehen (Esc bricht ab) |
-| Fenster schließen (Chat bleibt) | Esc oder Klick daneben |
-| Einstellungen | ⌘, oder Zahnrad bzw. Rechtsklick aufs Menüleisten-Symbol |
-| Senden | ↩︎ oder Pfeil-Knopf |
-| Neue Zeile | ⇧↩︎ oder ⌥↩︎ |
-| Antwort kopieren | Kopier-Symbol unter der Antwort |
-| Antwort kopieren und zurück zur vorherigen App | ⌘↩︎ oder Pfeil-zurück unter der Antwort |
-| Anhang hinzufügen | ⌘V, Datei ins Fenster oder aufs Menüleisten-Symbol ziehen |
-| Fenster anheften/lösen | Stecknadel oben |
-| Letzte Frage bearbeiten | ↑ im leeren Eingabefeld, dann ändern und ↩︎ (✕ bricht ab) |
-| Antwort neu generieren | Pfeil-Kreis unter der letzten Antwort |
-| Antwort abbrechen | Stopp-Knopf |
+| Open/close chat (system-wide) | ⌥ Space or click the menu bar icon |
+| New chat (discard everything) | ⌘N |
+| Dictation on/off | ⌥S or microphone button |
+| Screenshot, whole screen | ⌘B |
+| Screenshot, area | ⌘R, then drag a rectangle (Esc cancels) |
+| Close window (chat stays) | Esc or click outside |
+| Settings | ⌘, or the gear, or right-click the menu bar icon |
+| Send | ↩︎ or arrow button |
+| New line | ⇧↩︎ or ⌥↩︎ |
+| Copy answer | copy icon under the answer |
+| Copy answer and return to the previous app | ⌘↩︎ or back arrow under the answer |
+| Add attachment | ⌘V, drag a file into the window or onto the menu bar icon |
+| Pin/unpin window | pin at the top |
+| Edit last question | ↑ in the empty input field, then edit and ↩︎ (✕ cancels) |
+| Regenerate answer | circular arrow under the last answer |
+| Stop answer | stop button |
 
-**Anhänge:** Bilder (werden auf 1568 px verkleinert), PDFs bis 20 MB und Textdateien bis 300 KB (Quelltext, Markdown, CSV, JSON …). Drei Wege:
+**Attachments:** images (scaled down to 1568 px), PDFs up to 20 MB and text files up to 300 KB (source code, Markdown, CSV, JSON …). Three ways:
 
-- **⌘V** im Chat: Dateien aus dem Finder oder Bilder aus der Zwischenablage werden Anhang. Reiner Text wird wie gewohnt eingefügt.
-- **Ins Fenster ziehen:** besonders praktisch bei angeheftetem Fenster.
-- **Aufs Menüleisten-Symbol ziehen:** Beim Loslassen öffnet sich der Chat mit dem Anhang. Markierten Text aufs Symbol gezogen wird zum Zitat.
+- **⌘V** in the chat: files from Finder or images from the clipboard become attachments. Plain text is pasted as usual.
+- **Drag into the window:** handy with a pinned window.
+- **Drag onto the menu bar icon:** on drop the chat opens with the attachment. Selected text dropped on the icon becomes a quote.
 
-Kopierst du eine Datei mit ⌘C und öffnest den Chat innerhalb von 8 Sekunden, wird sie ebenfalls angehängt (wie beim Zitat). Anhänge liegen nur im Arbeitsspeicher; blindchat liest die Dateien, kopiert oder speichert sie nicht. Ordner und Programme lassen sich nicht anhängen.
+If you copy a file with ⌘C and open the chat within 8 seconds, it is attached too (like quotes). Attachments live only in memory; blindchat reads the files but never copies or stores them. Folders and apps can't be attached.
 
-**Anheften:** Mit der Stecknadel oben bleibt das Fenster offen und vorne, auch wenn du in eine andere App klickst. Du kannst es dann frei verschieben, es bleibt an seinem Platz. Esc schließt es trotzdem. Die Fenstergröße merkt sich blindchat immer.
+**Pin:** with the pin, the window stays open and in front even when you click into another app. You can move it freely and it stays put. Esc still closes it. blindchat always remembers the window size.
 
-**Kopieren und zurück:** ⌘↩︎ (oder der Pfeil zurück unter einer Antwort) kopiert die Antwort, schließt den Chat und holt die App nach vorn, aus der du ihn geöffnet hast. Dort fügst du mit ⌘V ein. Automatisch einfügen ginge nur mit der Bedienungshilfen-Berechtigung, die blindchat bewusst nicht nutzt.
+**Copy and return:** ⌘↩︎ (or the back arrow under an answer) copies the answer, closes the chat and brings back the app you opened it from. Paste there with ⌘V. Pasting automatically would need the Accessibility permission, which blindchat deliberately doesn't use.
 
-**Tabellen** in Antworten werden als Tabelle dargestellt; breite Tabellen scrollen seitlich.
+**Tables** in answers are shown as tables; wide tables scroll sideways.
 
-**Bearbeiten und neu generieren:** ↑ im leeren Eingabefeld holt deine letzte Nachricht samt Zitat und Bildern zurück. Beim Senden ersetzt sie die alte Frage und deren Antwort. „Neu generieren“ stellt die letzte Frage noch einmal. Claude Code startet dafür neu und bekommt den Verlauf bis davor, die alte Antwort kennt es danach nicht mehr.
+**Edit and regenerate:** ↑ in the empty input field brings back your last message with its quote and images. When sent, it replaces the old question and its answer. “Regenerate” asks the last question again. Claude Code restarts for it with the history up to that point and no longer knows the old answer.
 
-**Beim Anmelden starten:** *Einstellungen → Allgemein*. blindchat trägt sich dafür selbst bei macOS ein (`SMAppService`), ohne Hilfsprogramm. Fragt macOS nach, erlaubst du es unter *Systemeinstellungen → Allgemein → Anmeldeobjekte*. Öffnest du blindchat erneut, während es läuft (Finder, Spotlight), geht der Chat auf.
+**Open at login:** *Settings → General*. blindchat registers itself with macOS (`SMAppService`), no helper app. If macOS asks, allow it under *System Settings → General → Login Items*. Opening blindchat again while it runs (Finder, Spotlight) opens the chat.
 
-**Tastenkürzel ändern:** *Einstellungen → Tastenkürzel* listet alle Kürzel. Kürzel anklicken, neue Kombination drücken, nochmal klicken bricht ab. Der Pfeil daneben setzt auf den Standard zurück. Belegst du zwei Aktionen gleich, zeigt die App einen Hinweis. Ohne ⌘⌥⌃⇧ sind nur Esc und F-Tasten erlaubt, damit normales Tippen nicht blockiert wird. Nur „Chat öffnen“ gilt systemweit, alle anderen nur bei offenem Chat.
+**Changing shortcuts:** *Settings → Shortcuts* lists them all. Click a shortcut, press the new combination; click again to cancel. The arrow next to it resets to the default. If two actions share a shortcut, the app warns you. Without ⌘⌥⌃⇧ only Esc and F-keys are allowed, so normal typing isn't blocked. Only “Open chat” is system-wide, all others work while the chat is open.
 
-**Diktieren:** Beim ersten Mal fragt macOS nach **Mikrofon** und **Spracherkennung**. Der Text erscheint live im Eingabefeld und wird an schon Geschriebenes angehängt. Beendet wird das Diktat mit demselben Kürzel, dem Knopf, beim Senden oder beim Schließen des Fensters. Standardmäßig nutzt blindchat nur die Offline-Spracherkennung von macOS (`requiresOnDeviceRecognition`). Ton und Text verlassen den Mac dann nicht und werden nicht gespeichert. Fehlt die Offline-Erkennung für deine Sprache, aktiviere einmal das Diktat unter *Systemeinstellungen → Tastatur*, dann lädt macOS sie.
+**Dictation:** the first time, macOS asks for **Microphone** and **Speech Recognition**. Text appears live in the input field and is appended to what you've typed. Dictation ends with the same shortcut, the button, on send or when the window closes. By default blindchat only uses macOS offline speech recognition (`requiresOnDeviceRecognition`), so audio and text never leave your Mac and are not stored. If offline recognition for your language is missing, turn on Dictation once under *System Settings → Keyboard* and macOS downloads it.
 
-Manche Macs, oft Intel-Macs, können gar nicht offline erkennen. Nur auf solchen Macs erscheint unter *Einstellungen → Diktat* der Schalter **Spracherkennung über Apple erlauben**, standardmäßig aus. Ist er an, geht der Ton zur Umwandlung an Apple, nicht an Anthropic, und nur dann, wenn der Mac nicht offline erkennen kann. Klappt das Diktat nicht, steht der Grund klein über dem Eingabefeld.
+Some Macs, often Intel Macs, can't recognize speech offline at all, or macOS claims they can but it fails. Only on those does *Settings → Dictation* show the switch **Allow speech recognition via Apple**, off by default. When on, the audio goes to Apple for transcription, not to Anthropic, and only if the Mac can't do it offline. If dictation fails, the reason appears in small text above the input field.
 
-Claude Code hat zwar eine eigene Sprachfunktion (`/voice`), die gibt es aber nur in der interaktiven Oberfläche im Terminal und nicht über die Kommandozeile, die blindchat nutzt.
+Claude Code has its own voice feature (`/voice`), but only in its interactive terminal interface, not in the command line mode blindchat uses.
 
-**Markierter Text:** Markiere Text in einer beliebigen App, dann Rechtsklick → **Dienste → In blindchat fragen**. Der Chat öffnet sich, und der Text steht als Zitat über dem Eingabefeld. Er geht mit der nächsten Nachricht mit, mit ✕ entfernst du ihn vorher.
+**Selected text:** select text in any app, then right-click → **Services → Ask blindchat**. The chat opens with the text as a quote above the input field. It goes along with your next message; remove it with ✕ before that.
 
-**In Apps ohne Dienste-Menü** wie Claude, VS Code, Slack und anderen Electron-Apps: Text mit **⌘C** kopieren und **innerhalb von 8 Sekunden** ⌥ Leertaste drücken oder aufs Symbol klicken. Dann erscheint der Text als Zitat. Dabei gilt:
+**In apps without a Services menu** such as Claude, VS Code, Slack and other Electron apps: copy the text with **⌘C** and press ⌥ Space or click the icon **within 8 seconds**. The text then appears as a quote.
 
-- blindchat merkt sich nur, *wann* sich die Zwischenablage geändert hat, und liest den Inhalt erst beim Öffnen.
-- Ältere Inhalte liest die App nie, jede Kopie wird nur einmal übernommen.
-- Was Passwortmanager als geheim markieren (`org.nspasteboard.ConcealedType`/`TransientType`), übernimmt die App nicht.
-- Ausschalten kannst du das in *Einstellungen → Markierter Text*.
+- blindchat only notes *when* the clipboard changed and reads it only when the chat opens.
+- Older content is never read, and each copy is used only once.
+- Content that password managers mark as secret (`org.nspasteboard.ConcealedType`/`TransientType`) is ignored.
+- Turn this off under *Settings → Selected Text*.
 
-Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste → Text → „In blindchat fragen“*. Erscheint der Eintrag nicht im Dienste-Menü, starte blindchat einmal aus `/Applications` und melde dich ab und wieder an. Dann kennt macOS den Dienst.
+For a shortcut of your own: *System Settings → Keyboard → Keyboard Shortcuts → Services → Text → “Ask blindchat”*. If the entry doesn't show up in the Services menu, start blindchat once from `/Applications` and log out and back in, then macOS knows the service.
 
-**Konflikte beim systemweiten Kürzel:** Die App warnt in drei Fällen:
+**Conflicts with the system-wide shortcut:** the app warns you when
 
-- macOS nutzt das Kürzel bereits (z. B. Spotlight)
-- eine andere App hat es exklusiv belegt
-- eine App läuft, die ⌥/⌘ Leertaste gern selbst nutzt (Claude Desktop, ChatGPT, Raycast, Alfred)
+- macOS already uses the shortcut (e.g. Spotlight)
+- another app has claimed it exclusively
+- an app is running that likes to use ⌥/⌘ Space itself (Claude Desktop, ChatGPT, Raycast, Alfred)
 
-**Hinweis:** Die Claude-Desktop-App nutzt ⌥ Leertaste standardmäßig für ihr Schnellfenster. Wenn beide laufen, ändere das Kürzel in einer der beiden Apps.
+**Note:** the Claude desktop app uses ⌥ Space for its quick window by default. If both run, change the shortcut in one of them.
 
-## Berechtigungen
+## Permissions
 
-| Berechtigung | Wofür | Ohne sie |
+| Permission | For | Without it |
 |---|---|---|
-| **Bildschirm- & Systemaudioaufnahme** | ⌘B / ⌘R über ScreenCaptureKit | Keine Bildschirmfotos |
-| **Mikrofon** | Diktieren | Kein Diktat |
-| **Spracherkennung** | Diktiertes in Text umwandeln, standardmäßig nur auf dem Mac | Kein Diktat |
+| **Screen & System Audio Recording** | ⌘B / ⌘R via ScreenCaptureKit | No screenshots |
+| **Microphone** | Dictation | No dictation |
+| **Speech Recognition** | Turning dictation into text, on your Mac by default | No dictation |
 
-Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Ins Netz gehen nur der Claude-Code-Prozess (bei Internetzugriff auch für Suche und Seitenabruf) und die Update-Suche bei GitHub. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Erteilst du eine Berechtigung in den Systemeinstellungen, während blindchat läuft, beendet sich die App sauber, startet neu und öffnet den Chat wieder. Manche Rechte greifen erst nach einem Neustart. Der laufende Chat geht dabei verloren.
+The global shortcut needs no permission (Carbon `RegisterEventHotKey`). Only the Claude Code process (with internet access also for search and fetching pages) and the GitHub update check go online. *Settings → Permissions* shows the status and takes you to the right place in System Settings. If you grant a permission in System Settings while blindchat is running, the app quits cleanly, restarts and opens the chat again, because some permissions only take effect after a restart. The current chat is lost.
 
-Die App braucht **keine Bedienungshilfen-Berechtigung**. Markierten Text gibt dir die jeweilige App über das Dienste-Menü selbst, blindchat liest keine anderen Apps aus. Die App läuft ohne App-Sandbox, weil sie `claude` starten muss.
+The app needs **no Accessibility permission**. The app you select text in hands it over through the Services menu; blindchat doesn't read other apps. The app runs without the App Sandbox because it has to launch `claude`.
 
-## So funktioniert Inkognito
+## How incognito works
 
-- Chatverlauf, Zitate und Bilder liegen nur im Arbeitsspeicher der App. Bilder werden auf höchstens 1568 px verkleinert und als PNG bzw. JPEG im Speicher gehalten. Es wird nichts geschrieben.
-- Pro Chat startet ein Claude-Code-Prozess in einem **leeren, privaten Temp-Ordner** (`$TMPDIR/BlindChat-<UUID>`, Rechte 0700). Der Ordner wird bei ⌘N, beim Beenden und beim nächsten Start gelöscht. Der Prozess bekommt diese Optionen:
+- Chat history, quotes and images live only in the app's memory. Images are scaled to at most 1568 px and kept as PNG or JPEG in memory. Nothing is written.
+- Each chat starts a Claude Code process in an **empty, private temp folder** (`$TMPDIR/BlindChat-<UUID>`, mode 0700). The folder is deleted on ⌘N, on quit and on the next launch. The process gets these options:
 
   ```
   claude -p --input-format stream-json --output-format stream-json --verbose
          --include-partial-messages --no-session-persistence --tools ""
          --strict-mcp-config --safe-mode --setting-sources "" --disable-slash-commands
-         --system-prompt "<kurzer Chat-Prompt>"
+         --system-prompt "<short chat prompt>"
   ```
 
-  | Option | Wirkung |
+  | Option | Effect |
   |---|---|
-  | `--no-session-persistence` | Sitzung wird nicht auf die Festplatte geschrieben |
-  | `--tools ""` | keine Werkzeuge: kein Dateizugriff, keine Shell, kein Web. Mit Internetzugriff stattdessen `--tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch` |
-  | `--strict-mcp-config` | keine MCP-Server aus deiner Konfiguration |
-  | `--safe-mode` | keine eigenen Hooks, Plugins, Skills, CLAUDE.md, Befehle und Agents; die Anmeldung funktioniert weiter. `--bare` scheidet aus, weil es nur mit API-Key läuft |
-  | `--setting-sources ""` | keine `settings.json` von Nutzer, Projekt oder lokal |
+  | `--no-session-persistence` | the session is not written to disk |
+  | `--tools ""` | no tools: no file access, no shell, no web. With internet access `--tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch` instead |
+  | `--strict-mcp-config` | no MCP servers from your configuration |
+  | `--safe-mode` | none of your hooks, plugins, skills, CLAUDE.md, commands and agents; sign-in keeps working. `--bare` is not an option because it only works with an API key |
+  | `--setting-sources ""` | no user, project or local `settings.json` |
 
-  Zusätzlich setzt die App `CLAUDE_CODE_SKIP_PROMPT_HISTORY`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`, `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING` und `DISABLE_AUTOUPDATER`. Geerbte `CLAUDE*`-Variablen entfernt sie.
-- Text und Bilder gehen als stream-json über stdin an Claude Code, die Antwort wird gestreamt und als Markdown angezeigt.
-- Folgefragen gehen an denselben Prozess, der den Verlauf im Speicher hält. Endet der Prozess unerwartet oder brichst du eine Antwort ab, schickt die App beim nächsten Mal den bisherigen Verlauf mit.
-- Das Chatfenster ist von Bildschirmfreigaben ausgenommen (`sharingType = .none`). Eigene Screenshots schließen die Fenster der App ausdrücklich aus.
+  The app also sets `CLAUDE_CODE_SKIP_PROMPT_HISTORY`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`, `CLAUDE_CODE_DISABLE_CLAUDE_MDS`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING` and `DISABLE_AUTOUPDATER`, and removes inherited `CLAUDE*` variables.
+- Text and images go to Claude Code as stream-json on stdin; the answer is streamed and rendered as Markdown.
+- Follow-up questions go to the same process, which keeps the history in memory. If the process ends unexpectedly or you stop an answer, the app sends the history along next time.
+- The chat window is excluded from screen sharing (`sharingType = .none`). The app's own screenshots explicitly leave out its windows.
 
-**Was trotzdem auf die Festplatte kommt:** Claude Code aktualisiert beim Start seine eigenen Verwaltungsdaten:
+**What still gets written to disk:** at launch Claude Code updates its own bookkeeping:
 
-- in `~/.claude.json` Feature-Flag-Caches und Zähler, plus eine rotierende Sicherung unter `~/.claude/backups/`
-- in `~/.claude/plugins/store/` einen Zähler der fest eingebauten Plugins
+- feature flag caches and counters in `~/.claude.json`, plus a rotating backup under `~/.claude/backups/`
+- a counter of built-in plugins in `~/.claude/plugins/store/`
 
-Chat-Inhalte, Bilder und der Pfad des Temp-Ordners stehen darin nicht. Du kannst das selbst prüfen:
+Chat content, images and the temp folder path are not in there. Check it yourself:
 
 ```bash
 ./scripts/disk-check.sh start
 ```
 
-Dann einen Chat mit einem Prüfwort führen, z. B. `KANARIE-7Q3X9`, und danach:
+Then chat with a canary word, e.g. `CANARY-7Q3X9`, and afterwards:
 
 ```bash
-./scripts/disk-check.sh check KANARIE-7Q3X9
+./scripts/disk-check.sh check CANARY-7Q3X9
 ```
 
-**Grenzen:** Inkognito heißt hier: nichts auf der lokalen Festplatte. Die Nachrichten gehen natürlich an Anthropic und unterliegen den Bedingungen deines Kontos. macOS kann Arbeitsspeicher in Swap-Dateien auslagern. Swap ist auf Apple-Silicon- und T2-Macs verschlüsselt.
+**Limits:** incognito here means nothing on your local disk. Messages of course go to Anthropic and are subject to your account's terms. macOS may page memory out to swap files; swap is encrypted on Apple silicon and T2 Macs.
 
 ## Live Activity
 
-Ab macOS 27.3 erscheint neben dem Geist eine kleine Live Activity, nur mit Symbolen:
+From macOS 27.3 a small Live Activity appears next to the ghost, symbols only:
 
-| Anzeige | Wann |
+| Shows | When |
 |---|---|
-| drei laufende Punkte | Claude antwortet, oder du wählst mit ⌘R einen Bereich aus |
-| Haken | die Antwort ist da, während der Chat zu ist |
-| nichts | Chat offen und nichts in Arbeit, nach ⌘N oder Beenden |
+| three running dots | Claude is answering, or you're selecting an area with ⌘R |
+| checkmark | the answer arrived while the chat was closed |
+| nothing | chat open and nothing running, after ⌘N or quitting |
 
-- macOS startet Live Activities nur, solange die App im Vordergrund ist. Deshalb beginnen die Punkte schon beim Senden und nicht erst beim Rausklicken. Bei kurzen Antworten erscheinen sie nur kurz.
-- Die Menüleiste spielt Symbol-Animationen nicht ab. Darum schaltet blindchat die Punkte selbst weiter, etwa alle 0,4 Sekunden.
-- Die Anzeige enthält nie Text aus dem Chat. macOS verwaltet Live Activities selbst und kann ihren Inhalt zwischenspeichern.
-- Der erste Klick auf die Anzeige klappt sie auf, das macht macOS selbst und gibt den Klick nicht an die App weiter. Ein Klick auf die aufgeklappte Ansicht öffnet den Chat. Schneller geht es über den Geist oder ⌥ Leertaste.
+- macOS only starts Live Activities while the app is in front, so the dots start when you send, not when you click away. For short answers they only flash briefly.
+- The menu bar doesn't play symbol animations, so blindchat advances the dots itself about every 0.4 seconds.
+- It never contains text from the chat; macOS manages Live Activities itself and may cache their content.
+- The first click on it expands it; macOS handles that itself and doesn't pass the click to the app. A click on the expanded view opens the chat. The ghost or ⌥ Space is quicker.
 
-Technisch ist das eine WidgetKit-Erweiterung (`blindchat.app/Contents/PlugIns/BlindChatWidgets.appex`, in der App-Sandbox). `build-app.sh` baut sie nur mit einem macOS-27-SDK. Auf älteren Systemen fehlt die Anzeige einfach.
+Technically it's a WidgetKit extension (`blindchat.app/Contents/PlugIns/BlindChatWidgets.appex`, in the App Sandbox). `build-app.sh` only builds it with a macOS 27 SDK. On older systems it's simply missing.
 
-## Warum das Dienste-Menü?
+## Why the Services menu?
 
-Text automatisch beim Shortcut auszulesen, ginge nur mit der Bedienungshilfen-Berechtigung. Ab macOS 27 heißt sie „Umgehen von Schutzfunktionen für System und Apps“ und erlaubt, „den gesamten Mac und alle Apps zu steuern“. Das ist für einen Chat zu viel. Beim Dienste-Menü übergibt die App, in der du markierst, nur den markierten Text, und nur wenn du es auslöst.
+Reading selected text automatically on the shortcut would need the Accessibility permission. From macOS 27 it's called “Bypass System and App Protections” and allows “controlling your entire Mac and all apps”. That's too much for a chat. With the Services menu, the app you select text in hands over only the selected text, and only when you trigger it.
 
-## Projektstruktur
+## Project structure
 
 ```
 Sources/BlindChat/
-  AppDelegate.swift      App-Start, Menüleiste, Fenster, Shortcut, Dienst, Screenshots
-  ChatModel.swift        Chat-Zustand (nur RAM), Nachrichtenaufbau, Verlauf
-  ClaudeSession.swift    Claude-Code-Prozess, stream-json ein/aus
-  ClaudeCLI.swift        claude finden, Anmeldestatus, saubere Umgebung
-  ChatView.swift         SwiftUI-Oberfläche
-  Attachments.swift      Bilder, PDFs, Textdateien aus Dateien, Zwischenablage, Drag & Drop
-  Updater.swift          Update-Suche und Selbst-Update über GitHub-Releases
-  LiveActivity.swift     Live Activity in der Menüleiste (nur Status)
-  MarkdownView.swift     Markdown-Darstellung
-  ChatPanel.swift        schwebendes Fenster, leitet Tasten an die Kürzel weiter
-  Dictation.swift        Diktat mit Offline-Spracherkennung
-  HotKey.swift           Kürzel-Aktionen, globales Tastenkürzel, Konfliktprüfung
-  GhostIcon.swift        Menüleisten-Symbol (Geist mit Augenbinde)
-  ClipboardWatcher.swift frisch Kopiertes als Zitat (für Apps ohne Dienste-Menü)
-  ScreenCapture.swift    ScreenCaptureKit und Bereichsauswahl
-  SettingsView.swift     Einrichtung, Anmeldung, Shortcut, Berechtigungen
-  DebugHook.swift        nur im Debug-Build: Test-Fernsteuerung
+  AppDelegate.swift        app start, menu bar, window, shortcut, service, screenshots
+  ChatModel.swift          chat state (memory only), message building, history
+  ClaudeSession.swift      Claude Code process, stream-json in/out
+  ClaudeCLI.swift          finding claude, sign-in status, clean environment
+  ChatView.swift           SwiftUI interface
+  Attachments.swift        images, PDFs, text files from files, clipboard, drag & drop
+  Updater.swift            update check and self-update via GitHub releases
+  LiveActivity.swift       Live Activity in the menu bar (status only)
+  MarkdownView.swift       Markdown rendering
+  ChatPanel.swift          floating window, forwards keys to shortcuts
+  Dictation.swift          dictation with macOS speech recognition
+  PermissionWatcher.swift  restart after a permission is granted
+  Localization.swift       English/German texts
+  HotKey.swift             shortcut actions, global shortcut, conflict check
+  GhostIcon.swift          menu bar icon (blindfolded ghost)
+  ClipboardWatcher.swift   freshly copied content as a quote (for apps without Services)
+  ScreenCapture.swift      ScreenCaptureKit and area selection
+  SettingsView.swift       setup, sign-in, shortcuts, permissions
+  DebugHook.swift          debug build only: test remote control
 Widget/
-  BlindChatWidgets.swift WidgetKit-Erweiterung für die Live Activity
-  Shared.swift           Kopie des Attribut-Typs (muss zu LiveActivity.swift passen)
+  BlindChatWidgets.swift   WidgetKit extension for the Live Activity
+  Shared.swift             copy of the attributes type (must match LiveActivity.swift)
+Resources/
+  de.lproj, en.lproj       localized system texts (permission dialogs, Services menu)
 scripts/
-  build-app.sh           baut und signiert die .app (CONFIG=debug für die Testversion)
-  disk-check.sh          prüft, dass nichts vom Chat auf der Festplatte landet
+  build-app.sh             builds and signs the .app (CONFIG=debug for the test build)
+  disk-check.sh            checks that nothing from the chat lands on disk
+Casks/
+  blindchat.rb             Homebrew cask (copy of the tap's)
 ```
 
-## Lizenz
+## License
 
-MIT, siehe [LICENSE](LICENSE). blindchat ist ein privates Projekt und kein offizielles Produkt von Anthropic. Es nutzt nur die öffentliche Kommandozeile von Claude Code; für deren Nutzung gelten die Bedingungen deines Claude-Kontos.
+MIT, see [LICENSE](LICENSE). blindchat is a private project and not an official Anthropic product. It only uses Claude Code's public command line; your Claude account's terms apply to its use.

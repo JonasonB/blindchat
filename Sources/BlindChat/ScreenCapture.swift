@@ -8,9 +8,9 @@ enum ScreenCapture {
         case noPermission, noDisplay, failed(String)
         var errorDescription: String? {
             switch self {
-            case .noPermission: return "Keine Berechtigung für Bildschirmaufnahmen. Erteile sie unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme und starte die App neu."
-            case .noDisplay: return "Kein Bildschirm gefunden."
-            case .failed(let s): return "Bildschirmfoto fehlgeschlagen: \(s)"
+            case .noPermission: return tr("Keine Berechtigung für Bildschirmaufnahmen. Erteile sie unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme und starte die App neu.", "No permission for screen recording. Grant it under System Settings → Privacy & Security → Screen & System Audio Recording.")
+            case .noDisplay: return tr("Kein Bildschirm gefunden.", "No display found.")
+            case .failed(let s): return tr("Bildschirmfoto fehlgeschlagen: \(s)", "Screenshot failed: \(s)")
             }
         }
     }
@@ -150,7 +150,7 @@ private final class RegionSelectionView: NSView {
             label.draw(at: NSPoint(x: sel.minX + 4, y: max(4, sel.minY - 16)), withAttributes: attrs)
         } else {
             ctx.fill(bounds)
-            let hint = "Bereich aufziehen · Esc bricht ab" as NSString
+            let hint = tr("Bereich aufziehen · Esc bricht ab", "Drag to select an area · Esc cancels") as NSString
             let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 15, weight: .medium),
                                                         .foregroundColor: NSColor.white]
             let size = hint.size(withAttributes: attrs)

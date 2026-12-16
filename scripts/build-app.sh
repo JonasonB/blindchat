@@ -18,6 +18,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/BlindChat"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp -R Resources/de.lproj Resources/en.lproj "$APP/Contents/Resources/"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 
 # Live-Activity-Erweiterung (WidgetKit, ab macOS 27.3). SwiftPM kann keine .appex bauen,
 # darum direkt mit swiftc. Gleicher Modulname wie die App, damit ActivityKit die Attribute zuordnet.

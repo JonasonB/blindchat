@@ -46,20 +46,20 @@ struct ChatView: View {
         HStack(spacing: 14) {
             // Stecknadel links; das Symbol ist von Haus aus schmaler, darum etwas größer.
             IconButton(symbol: model.pinned ? "pin.fill" : "pin", size: 16,
-                       help: model.pinned ? "Lösen – schließt sich wieder beim Klick daneben" : "Anheften – bleibt offen beim Klick daneben") {
+                       help: model.pinned ? tr("Lösen – schließt sich wieder beim Klick daneben", "Unpin – closes again when you click outside") : tr("Anheften – bleibt offen beim Klick daneben", "Pin – stays open when you click outside")) {
                 model.pinned.toggle()
             }
             Spacer()
-            IconButton(symbol: "square.and.pencil", help: "Neuer Chat") {
+            IconButton(symbol: "square.and.pencil", help: tr("Neuer Chat", "New Chat")) {
                 model.reset(); model.focusToken += 1
             }
             .disabled(model.messages.isEmpty && model.pendingQuote == nil && model.pendingImages.isEmpty)
-            IconButton(symbol: "gearshape", help: updater.available == nil ? "Einstellungen" : "Update verfügbar – Einstellungen öffnen",
+            IconButton(symbol: "gearshape", help: updater.available == nil ? tr("Einstellungen", "Settings") : tr("Update verfügbar – Einstellungen öffnen", "Update available – open Settings"),
                        action: onSettings)
                 .overlay(alignment: .topTrailing) {
                     if updater.available != nil {
                         Circle().fill(.secondary).frame(width: 6, height: 6).offset(x: 1, y: 1)
-                            .accessibilityLabel("Update verfügbar")
+                            .accessibilityLabel(tr("Update verfügbar", "Update available"))
                     }
                 }
         }
@@ -91,7 +91,7 @@ struct ChatView: View {
                 if model.messages.isEmpty {
                     Image(nsImage: GhostIcon.make(size: 34))
                         .foregroundStyle(.quaternary)
-                        .help("Nichts wird gespeichert")
+                        .help(tr("Nichts wird gespeichert", "Nothing is saved"))
                 }
             }
             .onChange(of: model.messages.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
@@ -106,9 +106,9 @@ struct ChatView: View {
             if model.editingLast {
                 HStack(spacing: 6) {
                     Image(systemName: "pencil").font(.caption)
-                    Text("Letzte Nachricht bearbeiten").font(.callout)
+                    Text(tr("Letzte Nachricht bearbeiten", "Editing last message")).font(.callout)
                     Spacer()
-                    IconButton(symbol: "xmark", size: 11, help: "Bearbeiten abbrechen") { model.cancelEdit() }
+                    IconButton(symbol: "xmark", size: 11, help: tr("Bearbeiten abbrechen", "Cancel editing")) { model.cancelEdit() }
                 }
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
@@ -129,7 +129,7 @@ struct ChatView: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 10) {
-                TextField("Frag Claude", text: $model.draft, axis: .vertical)
+                TextField(tr("Frag Claude", "Ask Claude"), text: $model.draft, axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(1...8)
                     .focused($inputFocused)
@@ -143,15 +143,15 @@ struct ChatView: View {
                     }
                     .padding(.vertical, 2)
                 if dictation.isRecording {
-                    IconButton(symbol: "waveform", size: 15, help: "Diktat beenden", action: onDictate)
+                    IconButton(symbol: "waveform", size: 15, help: tr("Diktat beenden", "Stop dictation"), action: onDictate)
                         .symbolEffect(.variableColor.iterative, options: .repeating)
                 } else {
-                    IconButton(symbol: "mic", size: 15, help: "Diktieren", action: onDictate)
+                    IconButton(symbol: "mic", size: 15, help: tr("Diktieren", "Dictate"), action: onDictate)
                 }
                 if model.isBusy {
-                    IconButton(symbol: "stop.circle.fill", size: 19, help: "Abbrechen") { model.stopGenerating() }
+                    IconButton(symbol: "stop.circle.fill", size: 19, help: tr("Abbrechen", "Stop")) { model.stopGenerating() }
                 } else {
-                    IconButton(symbol: "arrow.up.circle.fill", size: 19, help: "Senden") { model.send() }
+                    IconButton(symbol: "arrow.up.circle.fill", size: 19, help: tr("Senden", "Send")) { model.send() }
                         .disabled(!model.canSend)
                         .opacity(model.canSend ? 1 : 0.35)
                 }
@@ -245,10 +245,10 @@ struct MessageRow: View {
                             CopyButton(text: message.text)
                             if let app = returnAppName {
                                 IconButton(symbol: "arrow.uturn.backward", size: 12,
-                                           help: "Kopieren und zurück zu \(app)") { onCopyAndReturn(message.text) }
+                                           help: tr("Kopieren und zurück zu \(app)", "Copy and return to \(app)")) { onCopyAndReturn(message.text) }
                             }
                             if let onRegenerate {
-                                IconButton(symbol: "arrow.clockwise", size: 12, help: "Neu generieren", action: onRegenerate)
+                                IconButton(symbol: "arrow.clockwise", size: 12, help: tr("Neu generieren", "Regenerate"), action: onRegenerate)
                             }
                         }
                     }
@@ -260,7 +260,7 @@ struct MessageRow: View {
                 Label { Text(message.text).textSelection(.enabled) } icon: { Image(systemName: "exclamationmark.circle") }
                     .foregroundStyle(.secondary).font(.callout)
                 if let onRegenerate {
-                    IconButton(symbol: "arrow.clockwise", size: 12, help: "Erneut versuchen", action: onRegenerate)
+                    IconButton(symbol: "arrow.clockwise", size: 12, help: tr("Erneut versuchen", "Try again"), action: onRegenerate)
                         .padding(.leading, -4)
                 }
             }
@@ -288,7 +288,7 @@ struct QuoteChip: View {
             Text(text).font(.callout).lineLimit(2).truncationMode(.tail)
                 .frame(maxWidth: 240, alignment: .leading)
             Button(action: onRemove) { Image(systemName: "xmark").font(.caption2.weight(.semibold)) }
-                .buttonStyle(.borderless).foregroundStyle(.secondary).help("Entfernen")
+                .buttonStyle(.borderless).foregroundStyle(.secondary).help(tr("Entfernen", "Remove"))
         }
         .padding(.horizontal, 10).padding(.vertical, 7)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06)))
@@ -305,7 +305,7 @@ struct AttachmentPreview: View {
         } else {
             HStack(spacing: 6) {
                 Image(nsImage: attachment.thumbnail).resizable().scaledToFit().frame(width: 24, height: 24)
-                Text(attachment.name ?? "Datei").font(.caption).lineLimit(2).truncationMode(.middle)
+                Text(attachment.name ?? tr("Datei", "File")).font(.caption).lineLimit(2).truncationMode(.middle)
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 8)
@@ -328,7 +328,7 @@ struct ThumbnailChip: View {
                         .frame(width: 16, height: 16)
                         .background(Circle().fill(.ultraThickMaterial))
                 }
-                .buttonStyle(.borderless).padding(3).help("Entfernen")
+                .buttonStyle(.borderless).padding(3).help(tr("Entfernen", "Remove"))
             }
     }
 }
@@ -339,7 +339,7 @@ struct CopyButton: View {
     @State private var copied = false
 
     var body: some View {
-        IconButton(symbol: copied ? "checkmark" : "doc.on.doc", size: 12, help: copied ? "Kopiert" : "Kopieren") {
+        IconButton(symbol: copied ? "checkmark" : "doc.on.doc", size: 12, help: copied ? tr("Kopiert", "Copied") : tr("Kopieren", "Copy")) {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
             copied = true

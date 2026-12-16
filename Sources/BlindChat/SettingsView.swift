@@ -82,8 +82,8 @@ final class SetupState: ObservableObject {
     /// Eigene Claude-Code-Installation wählen (z. B. an einem ungewöhnlichen Ort).
     func chooseCustomPath() {
         let panel = NSOpenPanel()
-        panel.title = "claude auswählen"
-        panel.message = "Wähle die ausführbare Datei von Claude Code (z. B. ~/.local/bin/claude)."
+        panel.title = tr("claude auswählen", "Choose claude")
+        panel.message = tr("Wähle die ausführbare Datei von Claude Code (z. B. ~/.local/bin/claude).", "Choose the Claude Code executable (e.g. ~/.local/bin/claude).")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -146,7 +146,7 @@ final class SetupState: ObservableObject {
             loginProcess = p
             loginRunning = true
         } catch {
-            loginLog = "Konnte den Login nicht starten: \(error.localizedDescription)"
+            loginLog = tr("Konnte den Login nicht starten: \(error.localizedDescription)", "Could not start the login: \(error.localizedDescription)")
         }
     }
 
@@ -154,13 +154,13 @@ final class SetupState: ObservableObject {
     func loginInTerminal() {
         guard let path = claudePath else { return }
         let script = FileManager.default.temporaryDirectory.appendingPathComponent("BlindChat-login-\(UUID().uuidString).command")
-        let body = "#!/bin/zsh\n'\(path.replacingOccurrences(of: "'", with: "'\\''"))' auth login\necho\necho 'Fertig. Du kannst dieses Fenster schließen.'\nrm -f \"$0\"\n"
+        let body = "#!/bin/zsh\n'\(path.replacingOccurrences(of: "'", with: "'\\''"))' auth login\necho\necho '\(tr("Fertig. Du kannst dieses Fenster schließen.", "Done. You can close this window."))'\nrm -f \"$0\"\n"
         do {
             try body.write(to: script, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
             NSWorkspace.shared.open(script)
         } catch {
-            loginLog = "Konnte das Terminal nicht öffnen: \(error.localizedDescription)"
+            loginLog = tr("Konnte das Terminal nicht öffnen: \(error.localizedDescription)", "Could not open Terminal: \(error.localizedDescription)")
         }
     }
 
@@ -175,31 +175,31 @@ struct SettingsView: View {
         Form {
             if updater.available != nil { Section("Update") { UpdateSection(updater: updater) } }
             Section("Claude Code") { claudeSection }
-            Section("Allgemein") { LoginItemToggle() }
-            Section("Modell") { ModelPicker() }
+            Section(tr("Allgemein", "General")) { LoginItemToggle() }
+            Section(tr("Modell", "Model")) { ModelPicker() }
             Section("Internet") { WebAccessToggle() }
-            Section("Diktat") { DictationServerToggle() }
-            Section("Tastenkürzel") { shortcutSection }
+            Section(tr("Diktat", "Dictation")) { DictationServerToggle() }
+            Section(tr("Tastenkürzel", "Shortcuts")) { shortcutSection }
             Section {
-                Toggle("Kopierten Text übernehmen", isOn: Binding(get: { ClipboardWatcher.isEnabled },
+                Toggle(tr("Kopierten Text übernehmen", "Use copied text"), isOn: Binding(get: { ClipboardWatcher.isEnabled },
                                                                   set: { ClipboardWatcher.isEnabled = $0; setup.objectWillChange.send() }))
-                Note("Text mit ⌘C kopieren und innerhalb von \(Int(ClipboardWatcher.window)) s den Chat öffnen. Für Apps ohne Dienste-Menü, z. B. Claude oder VS Code.")
-                Note("In anderen Apps: Rechtsklick → Dienste → In blindchat fragen. Eigenes Kürzel dafür unter Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste.")
-            } header: { Text("Markierter Text") }
-            Section("Berechtigungen") {
-                PermissionRow(title: "Bildschirmaufnahme", detail: "Für Bildschirmfotos. Nach dem Erteilen startet blindchat von selbst neu.",
+                Note(tr("Text mit ⌘C kopieren und innerhalb von \(Int(ClipboardWatcher.window)) s den Chat öffnen. Für Apps ohne Dienste-Menü, z. B. Claude oder VS Code.", "Copy text with ⌘C and open the chat within \(Int(ClipboardWatcher.window)) s. For apps without a Services menu, e.g. Claude or VS Code."))
+                Note(tr("In anderen Apps: Rechtsklick → Dienste → In blindchat fragen. Eigenes Kürzel dafür unter Systemeinstellungen → Tastatur → Tastaturkurzbefehle → Dienste.", "In other apps: right-click → Services → Ask blindchat. Set your own shortcut under System Settings → Keyboard → Keyboard Shortcuts → Services."))
+            } header: { Text(tr("Markierter Text", "Selected Text")) }
+            Section(tr("Berechtigungen", "Permissions")) {
+                PermissionRow(title: tr("Bildschirmaufnahme", "Screen Recording"), detail: tr("Für Bildschirmfotos. Nach dem Erteilen startet blindchat von selbst neu.", "For screenshots. blindchat restarts by itself once granted."),
                               ok: setup.screenOK,
                               request: { ScreenCapture.requestPermission() },
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-                PermissionRow(title: "Mikrofon & Spracherkennung", detail: "Fürs Diktieren.",
+                PermissionRow(title: tr("Mikrofon & Spracherkennung", "Microphone & Speech Recognition"), detail: tr("Fürs Diktieren.", "For dictation."),
                               ok: setup.dictationOK,
                               request: { Task { _ = await Dictation.requestAccess(); await setup.refresh() } },
                               settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
-                Button("Status aktualisieren") { Task { await setup.refresh() } }
+                Button(tr("Status aktualisieren", "Refresh status")) { Task { await setup.refresh() } }
             }
             if updater.available == nil { Section("Update") { UpdateSection(updater: updater) } }
-            Section("Inkognito") {
-                Note("Verlauf und Bilder liegen nur im Arbeitsspeicher. ⌘N oder Beenden verwirft alles. Claude Code läuft ohne Werkzeuge, Sitzungsspeicherung, Hooks, Plugins, MCP-Server und CLAUDE.md.")
+            Section(tr("Inkognito", "Incognito")) {
+                Note(tr("Verlauf und Bilder liegen nur im Arbeitsspeicher. ⌘N oder Beenden verwirft alles. Claude Code läuft ohne Werkzeuge, Sitzungsspeicherung, Hooks, Plugins, MCP-Server und CLAUDE.md.", "History and images live only in memory. ⌘N or quitting discards everything. Claude Code runs without tools, session storage, hooks, plugins, MCP servers and CLAUDE.md."))
             }
         }
         .formStyle(.grouped)
@@ -211,19 +211,19 @@ struct SettingsView: View {
     @ViewBuilder private var claudeSection: some View {
         LabeledContent("Installation") {
             HStack {
-                Text(setup.customPath == nil ? "automatisch" : "eigener Pfad").foregroundStyle(.secondary)
-                Button("Wählen …") { setup.chooseCustomPath() }
-                if setup.customPath != nil { Button("Automatisch") { setup.resetCustomPath() } }
+                Text(setup.customPath == nil ? tr("automatisch", "automatic") : tr("eigener Pfad", "custom path")).foregroundStyle(.secondary)
+                Button(tr("Wählen …", "Choose …")) { setup.chooseCustomPath() }
+                if setup.customPath != nil { Button(tr("Automatisch", "Automatic")) { setup.resetCustomPath() } }
             }
         }
         if setup.customPathInvalid {
-            Label("Der gewählte Pfad ist nicht ausführbar, blindchat sucht automatisch.", systemImage: "exclamationmark.triangle")
+            Label(tr("Der gewählte Pfad ist nicht ausführbar, blindchat sucht automatisch.", "The chosen path is not executable, blindchat searches automatically."), systemImage: "exclamationmark.triangle")
                 .font(.callout).foregroundStyle(.secondary)
         }
         if setup.checking && setup.claudePath == nil {
-            HStack { ProgressView().controlSize(.small); Text("Prüfe Installation …").foregroundStyle(.secondary) }
+            HStack { ProgressView().controlSize(.small); Text(tr("Prüfe Installation …", "Checking installation …")).foregroundStyle(.secondary) }
         } else if let path = setup.claudePath {
-            LabeledContent("Gefunden") {
+            LabeledContent(tr("Gefunden", "Found")) {
                 VStack(alignment: .trailing) {
                     Text(path).font(.caption.monospaced()).textSelection(.enabled)
                     if let v = setup.claudeVersion { Text(v).font(.caption).foregroundStyle(.secondary) }
@@ -231,19 +231,19 @@ struct SettingsView: View {
             }
             switch setup.loggedIn {
             case .some(true):
-                LabeledContent("Anmeldung") {
+                LabeledContent(tr("Anmeldung", "Sign-in")) {
                     Label(setup.authMethod ?? "angemeldet", systemImage: "checkmark").foregroundStyle(.secondary)
                 }
             case .some(false):
-                LabeledContent("Anmeldung") { Label("nicht angemeldet", systemImage: "xmark").foregroundStyle(.secondary) }
-                Note("Der offizielle Login von Claude Code öffnet deinen Browser. blindchat sieht und speichert keine Zugangsdaten.")
+                LabeledContent(tr("Anmeldung", "Sign-in")) { Label(tr("nicht angemeldet", "not signed in"), systemImage: "xmark").foregroundStyle(.secondary) }
+                Note(tr("Der offizielle Login von Claude Code öffnet deinen Browser. blindchat sieht und speichert keine Zugangsdaten.", "The official Claude Code login opens your browser. blindchat never sees or stores credentials."))
                 HStack {
-                    Button(setup.loginRunning ? "Login läuft …" : "Anmelden") { setup.startLogin() }
+                    Button(setup.loginRunning ? tr("Login läuft …", "Signing in …") : tr("Anmelden", "Sign in")) { setup.startLogin() }
                         .disabled(setup.loginRunning)
-                    Button("Im Terminal anmelden") { setup.loginInTerminal() }
-                    if setup.loginRunning { Button("Abbrechen") { setup.cancelLogin() } }
+                    Button(tr("Im Terminal anmelden", "Sign in in Terminal")) { setup.loginInTerminal() }
+                    if setup.loginRunning { Button(tr("Abbrechen", "Cancel")) { setup.cancelLogin() } }
                     Spacer()
-                    Button("Erneut prüfen") { Task { await setup.refresh() } }
+                    Button(tr("Erneut prüfen", "Check again")) { Task { await setup.refresh() } }
                 }
                 if !setup.loginLog.isEmpty {
                     ScrollView {
@@ -253,19 +253,19 @@ struct SettingsView: View {
                     .frame(maxHeight: 110)
                 }
             case .none:
-                LabeledContent("Anmeldung") {
-                    Button("Erneut prüfen") { Task { await setup.refresh() } }
+                LabeledContent(tr("Anmeldung", "Sign-in")) {
+                    Button(tr("Erneut prüfen", "Check again")) { Task { await setup.refresh() } }
                 }
             }
         } else {
-            LabeledContent("Status") { Label("nicht installiert", systemImage: "xmark").foregroundStyle(.secondary) }
-            Note("Im Terminal installieren, dann hier anmelden:")
+            LabeledContent("Status") { Label(tr("nicht installiert", "not installed"), systemImage: "xmark").foregroundStyle(.secondary) }
+            Note(tr("Im Terminal installieren, dann hier anmelden:", "Install in Terminal, then sign in here:"))
             CopyableCommand(command: "curl -fsSL https://claude.ai/install.sh | bash")
             HStack {
-                Button("Anleitung öffnen") { NSWorkspace.shared.open(URL(string: "https://code.claude.com/docs/en/setup")!) }
+                Button(tr("Anleitung öffnen", "Open guide")) { NSWorkspace.shared.open(URL(string: "https://code.claude.com/docs/en/setup")!) }
                     .buttonStyle(.borderless).foregroundStyle(.secondary)
                 Spacer()
-                Button("Erneut prüfen") { Task { await setup.refresh() } }
+                Button(tr("Erneut prüfen", "Check again")) { Task { await setup.refresh() } }
             }
         }
     }
@@ -279,19 +279,20 @@ struct SettingsView: View {
                         Image(systemName: "arrow.uturn.backward")
                     }
                     .buttonStyle(.borderless).foregroundStyle(.secondary)
-                    .help("Auf \(action.defaultShortcut.display) zurücksetzen")
+                    .help(tr("Auf \(action.defaultShortcut.display) zurücksetzen", "Reset to \(action.defaultShortcut.display)"))
                     .opacity(setup.shortcut(for: action) == action.defaultShortcut ? 0 : 1)
                     .disabled(setup.shortcut(for: action) == action.defaultShortcut)
                 }
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(action.title)
-                    if action.isGlobal { Text("systemweit").font(.caption).foregroundStyle(.secondary) }
+                    if action.isGlobal { Text(tr("systemweit", "system-wide")).font(.caption).foregroundStyle(.secondary) }
                 }
             }
             let dups = setup.duplicates(of: action)
             if !dups.isEmpty {
-                Label("Gleiches Kürzel wie „\(dups.map(\.title).joined(separator: "“, „"))“.", systemImage: "exclamationmark.triangle")
+                Label(tr("Gleiches Kürzel wie „\(dups.map(\.title).joined(separator: "“, „"))“.",
+                         "Same shortcut as “\(dups.map(\.title).joined(separator: "”, “"))”."), systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.secondary)
             }
             if action.isGlobal {
@@ -303,7 +304,7 @@ struct SettingsView: View {
                 }
             }
         }
-        Note("Kürzel anklicken und neue Kombination drücken; nochmal klicken bricht ab. Senden mit ↩︎, neue Zeile mit ⇧↩︎.")
+        Note(tr("Kürzel anklicken und neue Kombination drücken; nochmal klicken bricht ab. Senden mit ↩︎, neue Zeile mit ⇧↩︎.", "Click a shortcut and press the new combination; click again to cancel. Send with ↩︎, new line with ⇧↩︎."))
     }
 }
 
@@ -323,8 +324,8 @@ struct PermissionRow: View {
             }
             Spacer()
             if !ok {
-                Button("Anfragen") { request() }
-                Button("Öffnen") { NSWorkspace.shared.open(URL(string: settingsURL)!) }
+                Button(tr("Anfragen", "Request")) { request() }
+                Button(tr("Öffnen", "Open")) { NSWorkspace.shared.open(URL(string: settingsURL)!) }
             }
         }
     }
@@ -339,36 +340,36 @@ struct UpdateSection: View {
         LabeledContent("Version") { Text(updater.currentVersion).foregroundStyle(.secondary) }
         switch updater.state {
         case .available(let r):
-            LabeledContent("Neu: \(r.version)") {
+            LabeledContent(tr("Neu: \(r.version)", "New: \(r.version)")) {
                 HStack {
-                    Button("Was ist neu?") { NSWorkspace.shared.open(r.pageURL) }
+                    Button(tr("Was ist neu?", "What’s new?")) { NSWorkspace.shared.open(r.pageURL) }
                         .buttonStyle(.borderless).foregroundStyle(.secondary)
-                    Button("Jetzt aktualisieren") { Task { await updater.install() } }
+                    Button(tr("Jetzt aktualisieren", "Update now")) { Task { await updater.install() } }
                 }
             }
-            Note("blindchat lädt das Update von GitHub, prüft Signatur und Version, ersetzt sich und startet neu. Der aktuelle Chat geht dabei verloren. Die Bildschirmaufnahme musst du danach eventuell neu erlauben.")
+            Note(tr("blindchat lädt das Update von GitHub, prüft Signatur und Version, ersetzt sich und startet neu. Der aktuelle Chat geht dabei verloren. Die Bildschirmaufnahme musst du danach eventuell neu erlauben.", "blindchat downloads the update from GitHub, checks signature and version, replaces itself and restarts. The current chat is lost. You may need to allow screen recording again afterwards."))
         case .downloading:
-            HStack { ProgressView().controlSize(.small); Text("Lade Update …").foregroundStyle(.secondary) }
+            HStack { ProgressView().controlSize(.small); Text(tr("Lade Update …", "Downloading update …")).foregroundStyle(.secondary) }
         case .installing:
-            HStack { ProgressView().controlSize(.small); Text("Installiere und starte neu …").foregroundStyle(.secondary) }
+            HStack { ProgressView().controlSize(.small); Text(tr("Installiere und starte neu …", "Installing and restarting …")).foregroundStyle(.secondary) }
         case .checking:
-            HStack { ProgressView().controlSize(.small); Text("Suche nach Updates …").foregroundStyle(.secondary) }
+            HStack { ProgressView().controlSize(.small); Text(tr("Suche nach Updates …", "Checking for updates …")).foregroundStyle(.secondary) }
         case .upToDate:
             LabeledContent("Status") {
-                HStack { Text("aktuell").foregroundStyle(.secondary); Button("Erneut suchen") { Task { await updater.check() } } }
+                HStack { Text("aktuell").foregroundStyle(.secondary); Button(tr("Erneut suchen", "Check again")) { Task { await updater.check() } } }
             }
         case .failed(let msg):
             Label(msg, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.secondary)
-            Button("Erneut suchen") { Task { await updater.check() } }
+            Button(tr("Erneut suchen", "Check again")) { Task { await updater.check() } }
         case .idle:
-            Button("Nach Updates suchen") { Task { await updater.check() } }
+            Button(tr("Nach Updates suchen", "Check for updates")) { Task { await updater.check() } }
         }
-        Toggle("Automatisch suchen", isOn: $auto)
+        Toggle(tr("Automatisch suchen", "Check automatically"), isOn: $auto)
             .onChange(of: auto) { _, on in
                 Updater.autoCheck = on
                 on ? updater.startAutomaticChecks() : updater.stopAutomaticChecks()
             }
-        Note("Fragt beim Start und einmal täglich api.github.com nach dem neuesten Release. Dabei wird nichts aus dem Chat übertragen.")
+        Note(tr("Fragt beim Start und einmal täglich api.github.com nach dem neuesten Release. Dabei wird nichts aus dem Chat übertragen.", "Asks api.github.com for the latest release at launch and once a day. Nothing from the chat is sent."))
     }
 }
 
@@ -379,15 +380,15 @@ struct LoginItemToggle: View {
     @State private var error: String?
 
     var body: some View {
-        Toggle("Beim Anmelden starten", isOn: Binding(
+        Toggle(tr("Beim Anmelden starten", "Open at login"), isOn: Binding(
             get: { status == .enabled || status == .requiresApproval },
             set: { set($0) }))
         if status == .requiresApproval {
             HStack {
-                Label("macOS muss das noch erlauben.", systemImage: "exclamationmark.triangle")
+                Label(tr("macOS muss das noch erlauben.", "macOS still needs to allow this."), systemImage: "exclamationmark.triangle")
                     .font(.callout).foregroundStyle(.secondary)
                 Spacer()
-                Button("Anmeldeobjekte öffnen") { SMAppService.openSystemSettingsLoginItems() }
+                Button(tr("Anmeldeobjekte öffnen", "Open Login Items")) { SMAppService.openSystemSettingsLoginItems() }
             }
         }
         if let error {
@@ -400,7 +401,7 @@ struct LoginItemToggle: View {
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
         } catch {
-            self.error = "Ging nicht: \(error.localizedDescription)"
+            self.error = tr("Ging nicht: \(error.localizedDescription)", "Didn’t work: \(error.localizedDescription)")
         }
         status = SMAppService.mainApp.status
     }
@@ -410,15 +411,15 @@ struct DictationServerToggle: View {
     @State private var on = Dictation.allowServer
     private let offline = Dictation.offlineAvailable
     var body: some View {
-        LabeledContent("Offline-Erkennung") {
-            Text(offline ? "auf diesem Mac verfügbar" : "auf diesem Mac nicht verfügbar").foregroundStyle(.secondary)
+        LabeledContent(tr("Offline-Erkennung", "Offline recognition")) {
+            Text(offline ? tr("auf diesem Mac verfügbar", "available on this Mac") : tr("auf diesem Mac nicht verfügbar", "not available on this Mac")).foregroundStyle(.secondary)
         }
         if offline {
-            Note("Ton und Text bleiben beim Diktieren auf dem Mac.")
+            Note(tr("Ton und Text bleiben beim Diktieren auf dem Mac.", "Audio and text stay on this Mac while dictating."))
         } else {
-            Toggle("Spracherkennung über Apple erlauben", isOn: $on)
+            Toggle(tr("Spracherkennung über Apple erlauben", "Allow speech recognition via Apple"), isOn: $on)
                 .onChange(of: on) { _, v in Dictation.allowServer = v }
-            Note("Dieser Mac kann nicht offline erkennen, oft bei Intel-Macs. Mit diesem Schalter geht der Ton zur Umwandlung an Apple, nicht an Anthropic. Ohne ihn bleibt das Diktat aus.")
+            Note(tr("Dieser Mac kann nicht offline erkennen, oft bei Intel-Macs. Mit diesem Schalter geht der Ton zur Umwandlung an Apple, nicht an Anthropic. Ohne ihn bleibt das Diktat aus.", "This Mac can’t recognize speech offline, common on Intel Macs. With this switch the audio is sent to Apple for transcription, not to Anthropic. Without it, dictation stays off."))
         }
     }
 }
@@ -426,9 +427,9 @@ struct DictationServerToggle: View {
 struct WebAccessToggle: View {
     @State private var on = ClaudeCLI.webAccess
     var body: some View {
-        Toggle("Internetzugriff", isOn: $on)
+        Toggle(tr("Internetzugriff", "Internet access"), isOn: $on)
             .onChange(of: on) { _, v in ClaudeCLI.webAccess = v }
-        Note("Claude darf im Web suchen und Seiten abrufen, wenn eine Frage das braucht, sonst nichts. Suchbegriffe gehen dabei an den Suchdienst von Anthropic, aufgerufene Seiten sehen eine Anfrage. Gilt ab der nächsten Nachricht, der Verlauf bleibt.")
+        Note(tr("Claude darf im Web suchen und Seiten abrufen, wenn eine Frage das braucht, sonst nichts. Suchbegriffe gehen dabei an den Suchdienst von Anthropic, aufgerufene Seiten sehen eine Anfrage. Gilt ab der nächsten Nachricht, der Verlauf bleibt.", "Claude may search the web and fetch pages when a question needs it, nothing else. Search terms go to Anthropic’s search service, fetched pages see a request. Applies from the next message, the history is kept."))
     }
 }
 
@@ -444,19 +445,19 @@ struct ModelPicker: View {
     }
 
     var body: some View {
-        Picker("Verwenden", selection: $selection) {
+        Picker(tr("Verwenden", "Use"), selection: $selection) {
             ForEach(ClaudeCLI.modelPresets, id: \.id) { Text($0.name).tag($0.id) }
             Divider()
-            Text("Eigenes …").tag("custom")
+            Text(tr("Eigenes …", "Custom …")).tag("custom")
         }
         .onChange(of: selection) { _, new in
             ClaudeCLI.preferredModel = new == "custom" ? custom : new
         }
         if selection == "custom" {
-            TextField("Modellname", text: $custom, prompt: Text("z. B. claude-opus-5-5"))
+            TextField(tr("Modellname", "Model name"), text: $custom, prompt: Text(tr("z. B. claude-opus-5-5", "e.g. claude-opus-5-5")))
                 .onChange(of: custom) { _, new in ClaudeCLI.preferredModel = new }
         }
-        Note("Standard ist das Modell, das Claude Code ohne eigene Einstellung nutzt. Ein Wechsel gilt ab der nächsten Nachricht, der Verlauf bleibt. Welche Modelle gehen, hängt von deinem Claude-Konto ab.")
+        Note(tr("Standard ist das Modell, das Claude Code ohne eigene Einstellung nutzt. Ein Wechsel gilt ab der nächsten Nachricht, der Verlauf bleibt. Welche Modelle gehen, hängt von deinem Claude-Konto ab.", "Default is the model Claude Code uses without its own setting. A change applies from the next message, the history is kept. Which models work depends on your Claude account."))
     }
 }
 
@@ -475,7 +476,7 @@ struct CopyableCommand: View {
         HStack {
             Text(command).font(.caption.monospaced()).textSelection(.enabled)
             Spacer()
-            IconButton(symbol: "doc.on.doc", size: 12, help: "Kopieren") {
+            IconButton(symbol: "doc.on.doc", size: 12, help: tr("Kopieren", "Copy")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(command, forType: .string)
             }
@@ -493,7 +494,7 @@ struct ShortcutRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(recording ? "Kürzel drücken …" : shortcut.display) {
+        Button(recording ? tr("Kürzel drücken …", "Press shortcut …") : shortcut.display) {
             recording ? stop() : start()
         }
         .frame(minWidth: 150)

@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "blindchat nimmt beim Diktieren über das Mikrofon auf. Der Ton bleibt auf dem Mac, außer du erlaubst die Spracherkennung über Apple.";
+"NSSpeechRecognitionUsageDescription" = "blindchat wandelt Diktiertes mit der Spracherkennung von macOS in Text um, standardmäßig offline auf dem Mac.";
+"NSScreenCaptureUsageDescription" = "blindchat nimmt auf Wunsch (⌘B / ⌘R) ein Bildschirmfoto auf und schickt es als Kontext an Claude. Bilder bleiben nur im Arbeitsspeicher.";

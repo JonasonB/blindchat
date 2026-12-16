@@ -127,12 +127,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let event = NSApp.currentEvent
         if event?.type == .rightMouseUp || event?.modifierFlags.contains(.control) == true {
             let menu = NSMenu()
-            menu.addItem(withTitle: "Chat öffnen", action: #selector(openChatFromMenu), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "Neuer Chat", action: #selector(newChat), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("Chat öffnen", "Open Chat"), action: #selector(openChatFromMenu), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("Neuer Chat", "New Chat"), action: #selector(newChat), keyEquivalent: "").target = self
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("Einstellungen …", "Settings …"), action: #selector(showSettings), keyEquivalent: "").target = self
             menu.addItem(.separator())
-            menu.addItem(withTitle: "blindchat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            menu.addItem(withTitle: tr("blindchat beenden", "Quit blindchat"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             statusItem.menu = menu
             statusItem.button?.performClick(nil)
             statusItem.menu = nil
@@ -150,19 +150,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem(); main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
-        appMenu.addItem(withTitle: "blindchat beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: tr("Einstellungen …", "Settings …"), action: #selector(showSettings), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: tr("blindchat beenden", "Quit blindchat"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem(); main.addItem(editItem)
-        let edit = NSMenu(title: "Bearbeiten")
-        edit.addItem(withTitle: "Widerrufen", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "Wiederholen", action: Selector(("redo:")), keyEquivalent: "Z")
+        let edit = NSMenu(title: tr("Bearbeiten", "Edit"))
+        edit.addItem(withTitle: tr("Widerrufen", "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: tr("Wiederholen", "Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: "Ausschneiden", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Kopieren", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Einsetzen", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Alles auswählen", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: tr("Ausschneiden", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: tr("Kopieren", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: tr("Einsetzen", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: tr("Alles auswählen", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editItem.submenu = edit
         NSApp.mainMenu = main
     }
@@ -256,9 +256,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try hotKeys.register(s) { [weak self] in self?.togglePanel() }
             setup.shortcutError = nil
         } catch HotKeyManager.RegistrationError.alreadyTaken {
-            setup.shortcutError = "\(s.display) ist von einer anderen App belegt."
+            setup.shortcutError = tr("\(s.display) ist von einer anderen App belegt.", "\(s.display) is already used by another app.")
         } catch {
-            setup.shortcutError = "\(s.display) konnte nicht registriert werden (\(error))."
+            setup.shortcutError = tr("\(s.display) konnte nicht registriert werden (\(error)).", "\(s.display) could not be registered (\(error)).")
         }
     }
 
@@ -280,7 +280,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func askBlindChat(_ pboard: NSPasteboard, userData: String?, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
         guard let text = pboard.string(forType: .string),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            error.pointee = "Kein Text markiert." as NSString
+            error.pointee = tr("Kein Text markiert.", "No text selected.") as NSString
             return
         }
         model.pendingQuote = text
