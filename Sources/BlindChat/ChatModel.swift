@@ -58,6 +58,8 @@ final class ChatModel: ObservableObject {
     /// Wird erhöht, wenn das Eingabefeld den Fokus bekommen soll.
     @Published var focusToken = 0
 
+    /// Die letzte eigene Nachricht wird gerade bearbeitet (mit ↑ geholt); Senden ersetzt sie samt Antwort.
+    @Published var editingLast = false
     private var session: ClaudeSession?
     private var streamingIndex: Int?
     /// Nächster Text beginnt eine neue Assistenten-Nachricht (nach einer Websuche): Absatz einfügen.
@@ -72,11 +74,64 @@ final class ChatModel: ObservableObject {
 
     // MARK: - Senden
 
+    // MARK: - Bearbeiten und neu generieren
+
+    /// Index der letzten eigenen Nachricht.
+    private var lastUserIndex: Int? { messages.lastIndex { $0.role == .user } }
+
+    var canRegenerate: Bool { !isBusy && lastUserIndex != nil && messages.last?.role != .user }
+
+    /// ↑ im leeren Eingabefeld: letzte eigene Nachricht samt Zitat und Bildern zum Bearbeiten holen.
+    @discardableResult
+    func recallLast() -> Bool {
+        guard !isBusy, draft.isEmpty, pendingQuote == nil, pendingImages.isEmpty,
+              let i = lastUserIndex else { return false }
+        draft = messages[i].text
+        pendingQuote = messages[i].quote
+        pendingImages = messages[i].images
+        editingLast = true
+        focusToken += 1
+        return true
+    }
+
+    func cancelEdit() {
+        editingLast = false
+        draft = ""
+        pendingQuote = nil
+        pendingImages = []
+        focusToken += 1
+    }
+
+    /// Letzte Frage noch einmal stellen; die alte Antwort wird ersetzt.
+    func regenerate() {
+        guard canRegenerate, let i = lastUserIndex else { return }
+        let m = messages[i]
+        draft = m.text.isEmpty ? " " : m.text
+        pendingQuote = m.quote
+        pendingImages = m.images
+        editingLast = true
+        send()
+    }
+
+    /// Entfernt die letzte Frage samt Antwort. Der laufende Claude-Prozess kennt sie schon,
+    /// darum startet er neu und bekommt den gekürzten Verlauf.
+    private func rewindLastExchange() {
+        guard let i = lastUserIndex else { return }
+        messages.removeSubrange(i...)
+        session?.stop()
+        session = nil
+        needsHistoryReplay = messages.contains { $0.role == .user }
+    }
+
     func send() {
         guard canSend else { return }
         guard let claude = ClaudeCLI.locate() else {
             messages.append(ChatMessage(role: .error, text: "Claude Code wurde nicht gefunden. Öffne die Einstellungen für die Einrichtung."))
             return
+        }
+        if editingLast {
+            editingLast = false
+            rewindLastExchange()
         }
 
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -231,6 +286,7 @@ final class ChatModel: ObservableObject {
 
     /// Neuer Chat: Prozess beenden, alles verwerfen.
     func reset() {
+        editingLast = false
         session?.stop()
         session = nil
         messages = []

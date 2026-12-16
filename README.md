@@ -111,7 +111,13 @@ Automatisch beim Anmelden starten: *Systemeinstellungen → Allgemein → Anmeld
 | Senden | ↩︎ oder Pfeil-Knopf |
 | Neue Zeile | ⇧↩︎ oder ⌥↩︎ |
 | Antwort kopieren | Kopier-Symbol unter der Antwort |
+| Letzte Frage bearbeiten | ↑ im leeren Eingabefeld, dann ändern und ↩︎ (✕ bricht ab) |
+| Antwort neu generieren | Pfeil-Kreis unter der letzten Antwort |
 | Antwort abbrechen | Stopp-Knopf |
+
+**Bearbeiten und neu generieren:** ↑ im leeren Eingabefeld holt deine letzte Nachricht samt Zitat und Bildern zurück. Beim Senden ersetzt sie die alte Frage und deren Antwort. „Neu generieren“ stellt die letzte Frage noch einmal. Claude Code startet dafür neu und bekommt den Verlauf bis davor, die alte Antwort kennt es danach nicht mehr.
+
+**Beim Anmelden starten:** *Einstellungen → Allgemein*. BlindChat trägt sich dafür selbst bei macOS ein (`SMAppService`), ohne Hilfsprogramm. Fragt macOS nach, erlaubst du es unter *Systemeinstellungen → Allgemein → Anmeldeobjekte*. Öffnest du BlindChat erneut, während es läuft (Finder, Spotlight), geht der Chat auf.
 
 **Tastenkürzel ändern:** *Einstellungen → Tastenkürzel* listet alle Kürzel. Kürzel anklicken, neue Kombination drücken, nochmal klicken bricht ab. Der Pfeil daneben setzt auf den Standard zurück. Belegst du zwei Aktionen gleich, zeigt die App einen Hinweis. Ohne ⌘⌥⌃⇧ sind nur Esc und F-Tasten erlaubt, damit normales Tippen nicht blockiert wird. Nur „Chat öffnen“ gilt systemweit, alle anderen nur bei offenem Chat.
 
@@ -205,7 +211,7 @@ Ab macOS 27.3 erscheint neben dem Geist eine kleine Live Activity, nur mit Symbo
 - macOS startet Live Activities nur, solange die App im Vordergrund ist. Deshalb beginnen die Punkte schon beim Senden und nicht erst beim Rausklicken. Bei kurzen Antworten erscheinen sie nur kurz.
 - Die Menüleiste spielt Symbol-Animationen nicht ab. Darum schaltet BlindChat die Punkte selbst weiter, etwa alle 0,4 Sekunden.
 - Die Anzeige enthält nie Text aus dem Chat. macOS verwaltet Live Activities selbst und kann ihren Inhalt zwischenspeichern.
-- Ein Klick auf die Anzeige öffnet den Chat noch nicht. Öffne ihn über den Geist oder ⌥ Leertaste.
+- Der erste Klick auf die Anzeige klappt sie auf, das macht macOS selbst und gibt den Klick nicht an die App weiter. Ein Klick auf die aufgeklappte Ansicht öffnet den Chat. Schneller geht es über den Geist oder ⌥ Leertaste.
 
 Technisch ist das eine WidgetKit-Erweiterung (`BlindChat.app/Contents/PlugIns/BlindChatWidgets.appex`, in der App-Sandbox). `build-app.sh` baut sie nur mit einem macOS-27-SDK. Auf älteren Systemen fehlt die Anzeige einfach.
 

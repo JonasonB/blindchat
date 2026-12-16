@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 import Combine
 
@@ -168,7 +169,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Alle Kürzel im Chat kommen aus den Einstellungen.
         panel.onKey = { [weak self] event in
-            guard let self, let action = setup.localAction(for: Shortcut(event: event)) else { return false }
+            guard let self else { return false }
+            // ↑ im leeren Eingabefeld holt die letzte eigene Nachricht zum Bearbeiten.
+            if event.keyCode == 126, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+               model.recallLast() { return true }
+            guard let action = setup.localAction(for: Shortcut(event: event)) else { return false }
             perform(action)
             return true
         }
@@ -265,6 +270,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Klick auf die Live Activity (blindchat://open) öffnet den Chat.
     func application(_ application: NSApplication, open urls: [URL]) {
         if urls.contains(where: { $0.scheme == "blindchat" }) { showPanel() }
+    }
+
+    /// BlindChat läuft schon und wird erneut geöffnet (Finder, Spotlight, Anmeldeobjekt): Chat zeigen.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPanel()
+        return false
     }
 
     private func showPanel() {
@@ -400,6 +411,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "settings-frame": return "\(settingsWindow?.frame ?? .zero) content=\(settingsWindow?.contentLayoutRect ?? .zero) visible=\(NSScreen.main?.visibleFrame ?? .zero)"
             case "dictate": toggleDictation(); return "ok"
             case "web": ClaudeCLI.webAccess = arg == "on"; return "web=\(ClaudeCLI.webAccess)"
+            case "recall": return "\(model.recallLast()) editing=\(model.editingLast) draft=\(model.draft)"
+            case "regen": model.regenerate(); return "ok"
+            case "login":
+                do {
+                    if arg == "on" { try SMAppService.mainApp.register() } else if arg == "off" { try SMAppService.mainApp.unregister() }
+                } catch { return "error \(error)" }
+                return "status=\(SMAppService.mainApp.status.rawValue)"
             case "setkey":
                 // "dictate 17 2048" = Diktieren auf ⌥T
                 let p = arg.split(separator: " ")

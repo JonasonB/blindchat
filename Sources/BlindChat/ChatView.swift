@@ -58,7 +58,10 @@ struct ChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     ForEach(model.messages) { msg in
-                        MessageRow(message: msg).id(msg.id)
+                        MessageRow(message: msg,
+                                   onRegenerate: msg.id == model.messages.last?.id && model.canRegenerate
+                                       ? { model.regenerate() } : nil)
+                            .id(msg.id)
                     }
                     Color.clear.frame(height: 1).id("bottom")
                 }
@@ -81,6 +84,16 @@ struct ChatView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.editingLast {
+                HStack(spacing: 6) {
+                    Image(systemName: "pencil").font(.caption)
+                    Text("Letzte Nachricht bearbeiten").font(.callout)
+                    Spacer()
+                    IconButton(symbol: "xmark", size: 11, help: "Bearbeiten abbrechen") { model.cancelEdit() }
+                }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+            }
             if model.pendingQuote != nil || !model.pendingImages.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -160,6 +173,7 @@ struct IconButton: View {
 
 struct MessageRow: View {
     let message: ChatMessage
+    var onRegenerate: (() -> Void)? = nil
 
     var body: some View {
         switch message.role {
@@ -200,15 +214,26 @@ struct MessageRow: View {
                     MarkdownView(text: message.text)
                     if message.isStreaming, let activity = message.activity { ActivityLine(text: activity) }
                     if !message.isStreaming && !message.text.isEmpty {
-                        CopyButton(text: message.text)
+                        HStack(spacing: 2) {
+                            CopyButton(text: message.text)
+                            if let onRegenerate {
+                                IconButton(symbol: "arrow.clockwise", size: 12, help: "Neu generieren", action: onRegenerate)
+                            }
+                        }
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .error:
-            Label { Text(message.text).textSelection(.enabled) } icon: { Image(systemName: "exclamationmark.circle") }
-                .foregroundStyle(.secondary).font(.callout)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 6) {
+                Label { Text(message.text).textSelection(.enabled) } icon: { Image(systemName: "exclamationmark.circle") }
+                    .foregroundStyle(.secondary).font(.callout)
+                if let onRegenerate {
+                    IconButton(symbol: "arrow.clockwise", size: 12, help: "Erneut versuchen", action: onRegenerate)
+                        .padding(.leading, -4)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

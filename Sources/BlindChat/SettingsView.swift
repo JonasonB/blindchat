@@ -1,4 +1,5 @@
 import SwiftUI
+import ServiceManagement
 import AppKit
 
 /// Zustand für Einrichtung und Einstellungen.
@@ -174,6 +175,7 @@ struct SettingsView: View {
         Form {
             if updater.available != nil { Section("Update") { UpdateSection(updater: updater) } }
             Section("Claude Code") { claudeSection }
+            Section("Allgemein") { LoginItemToggle() }
             Section("Modell") { ModelPicker() }
             Section("Internet") { WebAccessToggle() }
             Section("Tastenkürzel") { shortcutSection }
@@ -370,6 +372,39 @@ struct UpdateSection: View {
 }
 
 /// Wahl des Modells für den Chat (`claude --model`). Gilt ab der nächsten Nachricht.
+/// „Beim Anmelden starten“ über SMAppService (kein Hilfsprogramm, keine Berechtigung).
+struct LoginItemToggle: View {
+    @State private var status = SMAppService.mainApp.status
+    @State private var error: String?
+
+    var body: some View {
+        Toggle("Beim Anmelden starten", isOn: Binding(
+            get: { status == .enabled || status == .requiresApproval },
+            set: { set($0) }))
+        if status == .requiresApproval {
+            HStack {
+                Label("macOS muss das noch erlauben.", systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundStyle(.secondary)
+                Spacer()
+                Button("Anmeldeobjekte öffnen") { SMAppService.openSystemSettingsLoginItems() }
+            }
+        }
+        if let error {
+            Label(error, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private func set(_ on: Bool) {
+        error = nil
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            self.error = "Ging nicht: \(error.localizedDescription)"
+        }
+        status = SMAppService.mainApp.status
+    }
+}
+
 struct WebAccessToggle: View {
     @State private var on = ClaudeCLI.webAccess
     var body: some View {

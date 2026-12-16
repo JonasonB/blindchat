@@ -30,10 +30,18 @@ struct StatusSymbol: View {
 struct BlindChatLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: BlindChatActivityAttributes.self) { ctx in
-            StatusSymbol(state: ctx.state)
-                .font(.title3)
+            // Aufgeklappte Ansicht (erster Klick klappt auf, das macht macOS selbst):
+            // als Ganzes klickbar, öffnet den Chat.
+            Link(destination: URL(string: "blindchat://open")!) {
+                HStack(spacing: 10) {
+                    StatusSymbol(state: ctx.state)
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.system(size: 13, weight: .medium)).opacity(0.6)
+                }
                 .padding(12)
-                .widgetURL(URL(string: "blindchat://open"))
+                .contentShape(Rectangle())
+            }
+            .widgetURL(URL(string: "blindchat://open"))
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.center) { StatusSymbol(state: ctx.state) }
