@@ -67,7 +67,13 @@ struct MarkdownView: View {
     static func inline(_ s: String) -> Text {
         let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace,
                                                            failurePolicy: .returnPartiallyParsedIfPossible)
-        if let a = try? AttributedString(markdown: s, options: opts) { return Text(a) }
+        if var a = try? AttributedString(markdown: s, options: opts) {
+            // Links einfarbig, aber unterstrichen, damit man sie als klickbar erkennt.
+            for run in a.runs where run.link != nil {
+                a[run.range].underlineStyle = .single
+            }
+            return Text(a)
+        }
         return Text(s)
     }
 

@@ -52,6 +52,12 @@ enum ClaudeCLI {
         set { UserDefaults.standard.set(newValue.trimmingCharacters(in: .whitespaces), forKey: "claudeModel") }
     }
 
+    /// Internetzugriff für Claude (Werkzeuge WebSearch und WebFetch). Standard: aus.
+    static var webAccess: Bool {
+        get { UserDefaults.standard.bool(forKey: "webAccess") }
+        set { UserDefaults.standard.set(newValue, forKey: "webAccess") }
+    }
+
     static func locate() -> URL? {
         let fm = FileManager.default
         if let custom = UserDefaults.standard.string(forKey: "claudePathOverride"), !custom.isEmpty,

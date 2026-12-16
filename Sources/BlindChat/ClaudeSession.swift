@@ -8,6 +8,10 @@ final class ClaudeSession {
         case textDelta(String)
         /// Vollständiger Text einer Assistenten-Nachricht (Absicherung, falls Deltas fehlen).
         case assistantText(String)
+        /// Neue Assistenten-Nachricht im selben Zug (nach einer Websuche).
+        case messageStart
+        /// Claude benutzt gerade ein Werkzeug (z. B. "web_search", "WebFetch").
+        case toolActivity(String)
         case turnFinished(isError: Bool, message: String?)
         case exited(status: Int32, stderr: String)
     }
@@ -16,6 +20,15 @@ final class ClaudeSession {
     Du bist ein hilfreicher Assistent in einem kleinen, schnellen Chat-Fenster auf dem Mac. \
     Antworte knapp und direkt in der Sprache des Nutzers und nutze Markdown, wo es hilft. \
     Du hast keine Werkzeuge und keinen Zugriff auf Dateien, das Internet oder den Rechner. \
+    Wenn der Nutzer markierten Text oder Bildschirmfotos mitschickt, beziehe dich darauf.
+    """
+
+    static let webSystemPrompt = """
+    Du bist ein hilfreicher Assistent in einem kleinen, schnellen Chat-Fenster auf dem Mac. \
+    Antworte knapp und direkt in der Sprache des Nutzers und nutze Markdown, wo es hilft. \
+    Du kannst im Internet suchen (WebSearch) und Webseiten abrufen (WebFetch). Nutze das, \
+    wenn die Frage aktuelle oder nachprüfbare Informationen braucht, und nenne die Quellen als Links. \
+    Auf Dateien oder den Rechner hast du keinen Zugriff. \
     Wenn der Nutzer markierten Text oder Bildschirmfotos mitschickt, beziehe dich darauf.
     """
 
@@ -38,8 +51,11 @@ final class ClaudeSession {
 
     /// Modell, mit dem dieser Prozess gestartet wurde ("" = Standard).
     let model: String
+    let webAccess: Bool
 
-    init(claude: URL, model: String = ClaudeCLI.preferredModel, onEvent: @escaping (Event) -> Void) throws {
+    init(claude: URL, model: String = ClaudeCLI.preferredModel, webAccess: Bool = ClaudeCLI.webAccess,
+         onEvent: @escaping (Event) -> Void) throws {
+        self.webAccess = webAccess
         self.onEvent = onEvent
         self.model = model
 
@@ -58,13 +74,15 @@ final class ClaudeSession {
             "--verbose",
             "--include-partial-messages",
             "--no-session-persistence",      // Verlauf nicht auf die Festplatte schreiben
-            "--tools", "",                    // keine eingebauten Werkzeuge
+            // Ohne Internet: keine Werkzeuge. Mit: nur Websuche und Seitenabruf, ohne Rückfrage erlaubt.
+            "--tools", webAccess ? "WebSearch,WebFetch" : "",
             "--strict-mcp-config",            // keine MCP-Server aus Nutzer-/Projekt-Config
             "--safe-mode",                    // keine Hooks, Plugins, Skills, CLAUDE.md
             "--setting-sources", "",          // keine user/project/local settings.json
             "--disable-slash-commands",
-            "--system-prompt", Self.systemPrompt,
+            "--system-prompt", webAccess ? Self.webSystemPrompt : Self.systemPrompt,
         ]
+        if webAccess { process.arguments! += ["--allowedTools", "WebSearch,WebFetch"] }
         if !model.isEmpty { process.arguments! += ["--model", model] }
 
         var env = ClaudeCLI.cleanEnvironment
@@ -167,7 +185,14 @@ final class ClaudeSession {
         var event: Event?
         switch type {
         case "stream_event":
-            if let ev = obj["event"] as? [String: Any],
+            if let ev = obj["event"] as? [String: Any], ev["type"] as? String == "message_start" {
+                event = .messageStart
+            } else if let ev = obj["event"] as? [String: Any], ev["type"] as? String == "content_block_start",
+                      let block = ev["content_block"] as? [String: Any],
+                      ["tool_use", "server_tool_use"].contains(block["type"] as? String ?? ""),
+                      let name = block["name"] as? String {
+                event = .toolActivity(name)
+            } else if let ev = obj["event"] as? [String: Any],
                ev["type"] as? String == "content_block_delta",
                let delta = ev["delta"] as? [String: Any],
                delta["type"] as? String == "text_delta",

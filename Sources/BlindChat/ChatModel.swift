@@ -42,6 +42,8 @@ struct ChatMessage: Identifiable {
     var quote: String? = nil
     var images: [ImageAttachment] = []
     var isStreaming = false
+    /// Was Claude gerade tut, z. B. „Sucht im Web …“ (nur während des Streamens).
+    var activity: String? = nil
 }
 
 /// Der gesamte Chat-Zustand. Liegt ausschließlich im Arbeitsspeicher.
@@ -58,6 +60,8 @@ final class ChatModel: ObservableObject {
 
     private var session: ClaudeSession?
     private var streamingIndex: Int?
+    /// Nächster Text beginnt eine neue Assistenten-Nachricht (nach einer Websuche): Absatz einfügen.
+    private var needsBreak = false
     private var gotDeltaThisTurn = false
     /// Falls der Prozess unerwartet endet, schicken wir beim nächsten Mal den Verlauf neu mit.
     private var needsHistoryReplay = false
@@ -86,7 +90,7 @@ final class ChatModel: ObservableObject {
 
         do {
             // Modell in den Einstellungen gewechselt: neuen Prozess starten, Verlauf mitschicken.
-            if let running = session, running.model != ClaudeCLI.preferredModel {
+            if let running = session, running.model != ClaudeCLI.preferredModel || running.webAccess != ClaudeCLI.webAccess {
                 running.stop()
                 session = nil
                 needsHistoryReplay = previous.contains { $0.role == .user }
@@ -112,6 +116,7 @@ final class ChatModel: ObservableObject {
         messages.append(ChatMessage(role: .assistant, text: "", isStreaming: true))
         streamingIndex = messages.count - 1
         gotDeltaThisTurn = false
+        needsBreak = false
         isBusy = true
         session?.send(content: content)
     }
@@ -154,7 +159,18 @@ final class ChatModel: ObservableObject {
         switch event {
         case .textDelta(let t):
             gotDeltaThisTurn = true
-            if let i = streamingIndex { messages[i].text += t }
+            if let i = streamingIndex {
+                if needsBreak && !messages[i].text.isEmpty && !messages[i].text.hasSuffix("\n") { messages[i].text += "\n\n" }
+                needsBreak = false
+                messages[i].activity = nil
+                messages[i].text += t
+            }
+        case .messageStart:
+            needsBreak = true
+        case .toolActivity(let name):
+            if let i = streamingIndex {
+                messages[i].activity = name.lowercased().contains("fetch") ? "Liest eine Webseite …" : "Sucht im Web …"
+            }
         case .assistantText(let t):
             // Nur nutzen, wenn keine Deltas kamen (z. B. ältere CLI-Versionen).
             if !gotDeltaThisTurn, let i = streamingIndex {
@@ -163,6 +179,7 @@ final class ChatModel: ObservableObject {
         case .turnFinished(let isError, let message):
             if let i = streamingIndex {
                 messages[i].isStreaming = false
+                messages[i].activity = nil
                 if isError {
                     messages[i] = ChatMessage(role: .error, text: Self.friendlyError(message ?? "Unbekannter Fehler"))
                 } else if messages[i].text.isEmpty, let message {

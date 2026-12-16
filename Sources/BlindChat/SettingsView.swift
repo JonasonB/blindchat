@@ -175,6 +175,7 @@ struct SettingsView: View {
             if updater.available != nil { Section("Update") { UpdateSection(updater: updater) } }
             Section("Claude Code") { claudeSection }
             Section("Modell") { ModelPicker() }
+            Section("Internet") { WebAccessToggle() }
             Section("Tastenkürzel") { shortcutSection }
             Section {
                 Toggle("Kopierten Text übernehmen", isOn: Binding(get: { ClipboardWatcher.isEnabled },
@@ -369,6 +370,15 @@ struct UpdateSection: View {
 }
 
 /// Wahl des Modells für den Chat (`claude --model`). Gilt ab der nächsten Nachricht.
+struct WebAccessToggle: View {
+    @State private var on = ClaudeCLI.webAccess
+    var body: some View {
+        Toggle("Internetzugriff", isOn: $on)
+            .onChange(of: on) { _, v in ClaudeCLI.webAccess = v }
+        Note("Claude darf im Web suchen und Seiten abrufen, wenn eine Frage das braucht, sonst nichts. Suchbegriffe gehen dabei an den Suchdienst von Anthropic, aufgerufene Seiten sehen eine Anfrage. Gilt ab der nächsten Nachricht, der Verlauf bleibt.")
+    }
+}
+
 struct ModelPicker: View {
     @State private var selection: String
     @State private var custom: String

@@ -8,6 +8,7 @@ Ein schneller Inkognito-Chat in der Menüleiste von macOS. Hinter dem Chat läuf
 - **Diktieren** mit dem Mikrofon-Knopf neben Senden oder **⌥S**. Die Spracherkennung läuft nur auf dem Mac.
 - **Esc** oder ein Klick neben das Fenster schließt es, der Chat bleibt bis zum Beenden. **⌘N** verwirft alles.
 - Alle Tastenkürzel stehen in den Einstellungen und lassen sich dort ändern.
+- **Internetzugriff** auf Wunsch: Claude sucht im Web und liest Seiten, mit Quellen als Links. Standardmäßig aus.
 - Unter jeder Antwort kopiert ein Knopf die Antwort in die Zwischenablage.
 - Ab macOS 27.3 zeigt eine **Live Activity** neben dem Geist laufende Punkte, solange Claude antwortet oder du einen Bereich auswählst, und einen Haken, wenn die Antwort bei geschlossenem Chat ankommt.
 
@@ -50,6 +51,16 @@ Alternativ entfernst du die Download-Markierung im Terminal:
 ```bash
 xattr -dr com.apple.quarantine /Applications/BlindChat.app
 ```
+
+### Internetzugriff
+
+Unter *Einstellungen → Internet* schaltest du **Internetzugriff** ein. Standardmäßig ist er aus.
+
+- Claude bekommt dann genau zwei Werkzeuge von Claude Code: **WebSearch** (Websuche) und **WebFetch** (Seite abrufen). Dateien, Terminal und alle anderen Werkzeuge bleiben gesperrt.
+- Claude entscheidet selbst, wann eine Frage eine Suche braucht, und nennt die Quellen als Links. Solange es sucht, steht „Sucht im Web …“ bzw. „Liest eine Webseite …“ im Chat.
+- Der Wechsel gilt ab der nächsten Nachricht. Claude Code startet dafür neu, der Verlauf geht mit.
+- **Weniger privat als ohne:** Suchbegriffe gehen an den Suchdienst, den Anthropic nutzt, und aufgerufene Seiten sehen eine Anfrage. Manche Seiten lässt Claude Code nicht abrufen.
+- Auf der Festplatte landet auch mit Internetzugriff nichts aus dem Chat oder von den abgerufenen Seiten (geprüft mit Prüfwort und Quellen-URLs).
 
 ### Updates
 
@@ -133,7 +144,7 @@ Für ein eigenes Tastenkürzel: *Systemeinstellungen → Tastatur → Tastaturku
 | **Mikrofon** | Diktieren | Kein Diktat |
 | **Spracherkennung** | Diktiertes in Text umwandeln, nur auf dem Mac | Kein Diktat |
 
-Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Ins Netz gehen nur der Claude-Code-Prozess und die Update-Suche bei GitHub. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Nach dem Erteilen der Bildschirmaufnahme die App einmal neu starten.
+Für den globalen Shortcut braucht es keine Berechtigung (Carbon `RegisterEventHotKey`). Ins Netz gehen nur der Claude-Code-Prozess (bei Internetzugriff auch für Suche und Seitenabruf) und die Update-Suche bei GitHub. In *Einstellungen → Berechtigungen* siehst du den Status und kommst direkt zur passenden Stelle in den Systemeinstellungen. Nach dem Erteilen der Bildschirmaufnahme die App einmal neu starten.
 
 Die App braucht **keine Bedienungshilfen-Berechtigung**. Markierten Text gibt dir die jeweilige App über das Dienste-Menü selbst, BlindChat liest keine anderen Apps aus. Die App läuft ohne App-Sandbox, weil sie `claude` starten muss.
 
@@ -152,7 +163,7 @@ Die App braucht **keine Bedienungshilfen-Berechtigung**. Markierten Text gibt di
   | Option | Wirkung |
   |---|---|
   | `--no-session-persistence` | Sitzung wird nicht auf die Festplatte geschrieben |
-  | `--tools ""` | keine Werkzeuge: kein Dateizugriff, keine Shell, kein Web |
+  | `--tools ""` | keine Werkzeuge: kein Dateizugriff, keine Shell, kein Web. Mit Internetzugriff stattdessen `--tools WebSearch,WebFetch --allowedTools WebSearch,WebFetch` |
   | `--strict-mcp-config` | keine MCP-Server aus deiner Konfiguration |
   | `--safe-mode` | keine eigenen Hooks, Plugins, Skills, CLAUDE.md, Befehle und Agents; die Anmeldung funktioniert weiter. `--bare` scheidet aus, weil es nur mit API-Key läuft |
   | `--setting-sources ""` | keine `settings.json` von Nutzer, Projekt oder lokal |

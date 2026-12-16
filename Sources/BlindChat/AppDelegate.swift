@@ -399,6 +399,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "settings": showSettings(); return "ok"
             case "settings-frame": return "\(settingsWindow?.frame ?? .zero) content=\(settingsWindow?.contentLayoutRect ?? .zero) visible=\(NSScreen.main?.visibleFrame ?? .zero)"
             case "dictate": toggleDictation(); return "ok"
+            case "web": ClaudeCLI.webAccess = arg == "on"; return "web=\(ClaudeCLI.webAccess)"
             case "setkey":
                 // "dictate 17 2048" = Diktieren auf ⌥T
                 let p = arg.split(separator: " ")
@@ -431,7 +432,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let w = settingsWindow else { return "none" }
                 return DebugHook.shared?.snapshot(w, name: arg.isEmpty ? "settings" : arg) ?? ""
             case "state":
-                let msgs = model.messages.map { "\($0.role): \($0.text.prefix(300).replacingOccurrences(of: "\n", with: "⏎")) [q:\($0.quote ?? "-")] [img:\($0.images.count)]" }
+                let msgs = model.messages.map { "\($0.role): \($0.text.prefix(300).replacingOccurrences(of: "\n", with: "⏎")) [q:\($0.quote ?? "-")] [img:\($0.images.count)] [act:\($0.activity ?? "-")]" }
                 return """
                 panelVisible=\(panel.isVisible) key=\(panel.isKeyWindow) busy=\(model.isBusy)
                 draft=\(model.draft)

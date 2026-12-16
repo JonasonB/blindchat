@@ -191,9 +191,14 @@ struct MessageRow: View {
         case .assistant:
             VStack(alignment: .leading, spacing: 6) {
                 if message.text.isEmpty && message.isStreaming {
-                    ProgressView().controlSize(.small)
+                    if let activity = message.activity {
+                        ActivityLine(text: activity)
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
                 } else {
                     MarkdownView(text: message.text)
+                    if message.isStreaming, let activity = message.activity { ActivityLine(text: activity) }
                     if !message.isStreaming && !message.text.isEmpty {
                         CopyButton(text: message.text)
                     }
@@ -205,6 +210,16 @@ struct MessageRow: View {
                 .foregroundStyle(.secondary).font(.callout)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// Dezente Zeile, solange Claude sucht oder eine Seite liest.
+struct ActivityLine: View {
+    let text: String
+    var body: some View {
+        Label(text, systemImage: "globe")
+            .font(.callout).foregroundStyle(.secondary)
+            .symbolEffect(.pulse, options: .repeating)
     }
 }
 
