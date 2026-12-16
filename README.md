@@ -28,6 +28,13 @@ BlindChat nutzt immer das Claude Code und den Login der Person, die die App star
 
 `claude` wird auch gefunden, wenn die App nicht den PATH deiner Shell erbt. Die App fragt dazu deine Login-Shell (`$SHELL -l -i -c 'command -v claude'`) und prüft die üblichen Orte (`~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.claude/local` …). Liegt deine Installation woanders, wähle sie unter *Einstellungen → Claude Code → Installation → Wählen …*. Mit *Automatisch* sucht die App wieder selbst.
 
+### Modell wählen
+
+Unter *Einstellungen → Modell* wählst du, mit welchem Modell der Chat läuft: **Standard** (was Claude Code ohne eigene Einstellung nimmt), **Opus**, **Sonnet**, **Haiku**, **Fable** oder unter *Eigenes …* einen vollen Modellnamen. BlindChat übergibt die Wahl als `claude --model`. Deine eigene `settings.json` lädt der Chat absichtlich nicht, darum gilt ein dort eingestelltes Modell hier nicht.
+
+- Ein Wechsel gilt ab der nächsten Nachricht. Der bisherige Verlauf wird an das neue Modell mitgeschickt.
+- Welche Modelle gehen, hängt von deinem Claude-Konto ab. Kennt Claude Code das Modell nicht oder fehlt der Zugang, erscheint die Meldung im Chat.
+
 ## Installation
 
 ### Fertige App herunterladen

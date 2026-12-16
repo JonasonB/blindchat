@@ -85,6 +85,12 @@ final class ChatModel: ObservableObject {
         messages.append(userMessage)
 
         do {
+            // Modell in den Einstellungen gewechselt: neuen Prozess starten, Verlauf mitschicken.
+            if let running = session, running.model != ClaudeCLI.preferredModel {
+                running.stop()
+                session = nil
+                needsHistoryReplay = previous.contains { $0.role == .user }
+            }
             if session == nil || session?.isRunning == false {
                 session = try ClaudeSession(claude: claude) { [weak self] event in
                     Task { @MainActor in self?.handle(event) }
@@ -183,6 +189,9 @@ final class ChatModel: ObservableObject {
 
     static func friendlyError(_ raw: String) -> String {
         let lower = raw.lowercased()
+        if lower.contains("unrecognized_model") || lower.contains("selected model") || lower.contains("model not found") || lower.contains("invalid model") {
+            return "Claude Code kennt das gewählte Modell nicht. Wähle in den Einstellungen unter „Modell“ ein anderes.\n\n\(raw.prefix(300))"
+        }
         if lower.contains("not logged in") || lower.contains("login") || lower.contains("auth") || lower.contains("401") {
             return "Claude Code ist nicht angemeldet. Öffne die Einstellungen und melde dich an.\n\n\(raw.prefix(400))"
         }

@@ -36,8 +36,12 @@ final class ClaudeSession {
         DispatchQueue.main.async { if !self.stopped { self.onEvent(event) } }
     }
 
-    init(claude: URL, onEvent: @escaping (Event) -> Void) throws {
+    /// Modell, mit dem dieser Prozess gestartet wurde ("" = Standard).
+    let model: String
+
+    init(claude: URL, model: String = ClaudeCLI.preferredModel, onEvent: @escaping (Event) -> Void) throws {
         self.onEvent = onEvent
+        self.model = model
 
         // Leerer, privater Arbeitsordner: keine CLAUDE.md, keine Projekteinstellungen.
         workDir = FileManager.default.temporaryDirectory
@@ -61,6 +65,7 @@ final class ClaudeSession {
             "--disable-slash-commands",
             "--system-prompt", Self.systemPrompt,
         ]
+        if !model.isEmpty { process.arguments! += ["--model", model] }
 
         var env = ClaudeCLI.cleanEnvironment
         // Zusätzliche Absicherung, dass nichts vom Chat auf die Platte wandert.

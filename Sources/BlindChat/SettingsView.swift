@@ -142,6 +142,7 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Claude Code") { claudeSection }
+            Section("Modell") { ModelPicker() }
             Section("Tastenkürzel") { shortcutSection }
             Section {
                 Toggle("Kopierten Text übernehmen", isOn: Binding(get: { ClipboardWatcher.isEnabled },
@@ -264,6 +265,35 @@ struct PermissionRow: View {
                 Button("Öffnen") { NSWorkspace.shared.open(URL(string: settingsURL)!) }
             }
         }
+    }
+}
+
+/// Wahl des Modells für den Chat (`claude --model`). Gilt ab der nächsten Nachricht.
+struct ModelPicker: View {
+    @State private var selection: String
+    @State private var custom: String
+
+    init() {
+        let current = ClaudeCLI.preferredModel
+        let isPreset = ClaudeCLI.modelPresets.contains { $0.id == current }
+        _selection = State(initialValue: isPreset ? current : "custom")
+        _custom = State(initialValue: isPreset ? "" : current)
+    }
+
+    var body: some View {
+        Picker("Verwenden", selection: $selection) {
+            ForEach(ClaudeCLI.modelPresets, id: \.id) { Text($0.name).tag($0.id) }
+            Divider()
+            Text("Eigenes …").tag("custom")
+        }
+        .onChange(of: selection) { _, new in
+            ClaudeCLI.preferredModel = new == "custom" ? custom : new
+        }
+        if selection == "custom" {
+            TextField("Modellname", text: $custom, prompt: Text("z. B. claude-opus-5-5"))
+                .onChange(of: custom) { _, new in ClaudeCLI.preferredModel = new }
+        }
+        Note("Standard ist das Modell, das Claude Code ohne eigene Einstellung nutzt. Ein Wechsel gilt ab der nächsten Nachricht, der Verlauf bleibt. Welche Modelle gehen, hängt von deinem Claude-Konto ab.")
     }
 }
 
